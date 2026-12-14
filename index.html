@@ -885,7 +885,7 @@
     <p>Krvetvorba, niky, transplantace, AML, indukční chemoterapie, PV a myelofibróza</p>
   </div>
   <div class="top-actions">
-    <button class="btn game-btn" id="btn-open-game" title="Zahrajte si v roli cytotoxického T-lymfocytu (GvL vs. GvHD)">🎮 Herní režim (T-lymfocyt)</button>
+    <button class="btn game-btn" id="btn-open-game" title="Zahrajte si v roli cytotoxického T-lymfocytu (GvL vs. off-target toxicita)">🎮 Herní režim (T-lymfocyt)</button>
     <button class="btn active" id="btn-mode-orbit" title="Volné otáčení a zoomování kolem modelu">🔭 Orbit &amp; Zoom</button>
     <button class="btn" id="btn-mode-walk" title="Pohyb první osoby uvnitř dřeně (WASD + myš)">🚶 Procházka dření</button>
     <button class="btn" id="btn-tour" title="Automatický plynulý průlet klíčovými místy dřeně">🎬 Průlet</button>
@@ -914,7 +914,7 @@
     </div>
     <div class="bar-group">
       <div class="bar-label">
-        <span style="color:#86efac;">💚 Zdravá tkáň (Ochrana před GvHD)</span>
+        <span style="color:#86efac;">💚 Zdravá dřeň (Ochrana před off-target)</span>
         <span id="ghud-health-val" style="color:#fff;">100 %</span>
       </div>
       <div class="bar-track"><div class="bar-fill healthy" id="ghud-health-bar" style="width:100%;"></div></div>
@@ -939,7 +939,7 @@
 <div class="modal-backdrop" id="modal-game-start">
   <div class="modal-card">
     <h2>🎮 Herní režim: Cytotoxický T-lymfocyt (CD8+)</h2>
-    <p class="sub">Proletíte kostní dření jako dárcovský cytotoxický T-lymfocyt. Vaším úkolem je vyvolat <strong>GvL efekt</strong> (zničit všechny nemocné buňky), zabránit progresi choroby a zároveň nevyvolat těžkou <strong>GvHD</strong> ničením zdravých buněk.</p>
+    <p class="sub">Proletíte kostní dření jako dárcovský cytotoxický T-lymfocyt. Vaším úkolem je vyvolat <strong>GvL efekt</strong> (zničit všechny nemocné buňky), zabránit progresi choroby a zároveň minimalizovat <strong>off-target toxicitu</strong> vůči zdravým buňkám dřeně.</p>
 
     <div class="choice-group">
       <label>1. Vyberte chorobu v kostní dřeni</label>
@@ -960,7 +960,7 @@
     </div>
 
     <div class="choice-group">
-      <label>2. Obtížnost (rychlost progrese &amp; tolerance GvHD)</label>
+      <label>2. Obtížnost (rychlost progrese &amp; tolerance off-target)</label>
       <div class="choice-row" id="game-diff-choices">
         <button class="choice-btn active" data-gdiff="easy">
           <strong>Medik</strong>
@@ -983,7 +983,7 @@
       <li><strong>Útok Perforinem &amp; Granzymem B:</strong> <strong>Kliknutí na buňku</strong> nebo <span class="kbd">Mezerník</span> (střelba na střed zaměřovače).</li>
       <li><strong>Chemoterapie (<span class="kbd">C</span>):</strong> Hromadný cytostatický puls (2 dávky) — zničí ~70 % dělících se nemocných buněk, ale poškodí i část zdravé dřeně. Klidové <em>LSC</em> v endosteální nice u AML přežívají (MRD)!</li>
       <li><strong>Výhra:</strong> Eliminace 100 % nemocných buněk (<em>Kompletní remise – MRD negativní</em>).</li>
-      <li><strong>Prohra:</strong> Choroba přeroste dřeň (100 % nádorové nálože) <strong>nebo</strong> zničíte moc zdravých buněk (<em>Těžká GvHD</em>).</li>
+      <li><strong>Prohra:</strong> Choroba přeroste dřeň (100 % nádorové nálože) <strong>nebo</strong> zničíte moc zdravých buněk (<em>Těžká off-target toxicita</em>).</li>
     </ul>
 
     <div class="modal-actions">
@@ -1001,7 +1001,7 @@
     <div class="result-stats">
       <div class="r-stat"><div class="val" id="go-score">0</div><div class="lbl">Skóre</div></div>
       <div class="r-stat"><div class="val" id="go-kills">0</div><div class="lbl">Zničené nemocné b.</div></div>
-      <div class="r-stat"><div class="val" id="go-healthy-hits">0</div><div class="lbl">Zásahy zdravých (GvHD)</div></div>
+      <div class="r-stat"><div class="val" id="go-healthy-hits">0</div><div class="lbl">Off-target zásahy</div></div>
     </div>
     <div class="modal-actions">
       <button class="btn" id="btn-go-atlas">Zpět do 3D atlasu</button>
@@ -2202,7 +2202,7 @@
       playSound('win');
       titleEl.textContent = '🎉 Kompletní remise (MRD negativní)!';
       titleEl.style.color = '#34d399';
-      descEl.textContent = 'Skvělý GvL efekt! Váš cytotoxický T-lymfocyt vyčistil kostní dřeň od všech patologických buněk a zachoval funkční krvetvorbu bez těžké GvHD.';
+      descEl.textContent = 'Skvělý GvL efekt! Váš cytotoxický T-lymfocyt vyčistil kostní dřeň od všech patologických buněk a zachoval funkční krvetvorbu bez těžké off-target toxicity.';
     } else if (outcome === 'chemo_aplasia') {
       playSound('gvhd');
       titleEl.textContent = '💉 Prohra: Fatální dřeňová aplazie (myelotoxicita)';
@@ -2210,9 +2210,9 @@
       descEl.textContent = 'Chemoterapie zasáhla příliš poškozenou kostní dřeň a vyčerpala zbytek zdravé krvetvorby. V praxi je nutná opatrná indikace cytostatik nebo záchranná transplantace (HSCT).';
     } else if (outcome === 'gvhd') {
       playSound('gvhd');
-      titleEl.textContent = '⚠️ Prohra: Těžká GvHD / Iatrogenní aplazie';
+      titleEl.textContent = '⚠️ Prohra: Těžká off-target toxicita / Iatrogenní aplazie';
       titleEl.style.color = '#f43f5e';
-      descEl.textContent = 'Zničili jste příliš mnoho zdravých buněk kostní dřeně (HSC, osteoblastů či normální krvetvorby). V klinické praxi to odpovídá těžké reakci štěpu proti hostiteli nebo „on-target, off-tumor“ toxicitě.';
+      descEl.textContent = 'Zničili jste příliš mnoho zdravých buněk kostní dřeně (HSC, osteoblastů či normální krvetvorby). V klinické praxi to odpovídá těžké off-target („on-target, off-tumor“) toxicitě s útlumem zdravé krvetvorby.';
     } else {
       playSound('gvhd');
       titleEl.textContent = '🦠 Prohra: Progrese / Relaps choroby';
@@ -2386,7 +2386,7 @@
       spawnExplosion(firstHealthy.point, 0x34d399);
       flashScreen('gvhd');
       const cellName = (CELL_INFO[firstHealthy.object.userData.cellType] || {}).name || 'Zdravá buňka';
-      showGameToast(`POZOR GvHD! Zasažena zdravá: ${cellName.split(' (')[0]} (−150 b.)`, 'bad');
+      showGameToast(`OFF-TARGET! Zasažena zdravá: ${cellName.split(' (')[0]} (−150 b.)`, 'bad');
       updateGameHUD();
 
       if (game.healthyHits >= game.maxHealthyHits) {

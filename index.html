@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#070c18">
 <title>3D Atlas kostní dřeně – Výuka hematologie, HSCT &amp; Herní režim T-lymfocyt</title>
 <style>
   :root {
@@ -487,41 +489,160 @@
     .bottom-hud { max-width: 44vw; min-width: 260px; }
   }
 
-  /* --- MOBILNÍ ROZHRANÍ A DOTYKOVÉ OVLÁDÁNÍ --- */
-  .mobile-drawer-bar {
+  /* --- ZJEDNODUŠENÉ MOBILNÍ ROZHRANÍ (PORTRAIT, LANDSCAPE, FULLSCREEN, ZOOM) --- */
+  #mob-bar {
     display: none;
     position: fixed;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: 10px; right: 10px;
-    z-index: 35;
-    justify-content: space-between;
-    gap: 8px;
-    pointer-events: none;
+    top: max(8px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 999px;
+    background: rgba(11, 18, 34, 0.78);
+    border: 1px solid rgba(148, 184, 255, 0.24);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
-  .mob-drawer-btn {
-    pointer-events: auto;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(148, 163, 184, 0.3);
+  .mob-pill {
+    border: 1px solid transparent;
+    background: rgba(30, 41, 59, 0.72);
     color: #e2e8f0;
-    padding: 9px 14px;
+    height: 34px;
+    padding: 0 10px;
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 700;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
   }
-  .mob-drawer-btn.active {
-    background: rgba(56, 189, 248, 0.25);
-    border-color: rgba(56, 189, 248, 0.65);
+  .mob-pill:active { transform: scale(0.94); }
+  .mob-pill.active {
+    background: rgba(56, 189, 248, 0.28);
+    border-color: rgba(56, 189, 248, 0.7);
     color: #f0f9ff;
   }
-  body.game-active .mobile-drawer-bar,
-  body.ui-hidden .mobile-drawer-bar {
+  .mob-pill.game-pill {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(14, 165, 233, 0.35));
+    border-color: rgba(52, 211, 153, 0.65);
+    color: #d1fae5;
+  }
+  body.game-active #mob-bar,
+  body.mob-fullscreen #mob-bar {
     display: none !important;
   }
 
+  #btn-mob-fs-exit {
+    display: none;
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    z-index: 60;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(11, 18, 34, 0.68);
+    border: 1px solid rgba(148, 184, 255, 0.35);
+    color: #f8fafc;
+    font-size: 15px; font-weight: 700;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  body.mob-fullscreen #btn-mob-fs-exit { display: inline-flex; }
+  body.game-active #btn-mob-fs-exit { display: none !important; }
+
+  #mob-phase-pill {
+    display: none;
+    position: fixed;
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 30;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(11, 18, 34, 0.68);
+    border: 1px solid rgba(148, 184, 255, 0.22);
+    color: #bae6fd;
+    font-size: 11.5px; font-weight: 700;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    max-width: calc(100vw - 84px);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    cursor: pointer;
+  }
+  body.game-active #mob-phase-pill,
+  body.touch-ui-active #mob-phase-pill,
+  body.mob-fullscreen #mob-phase-pill {
+    display: none !important;
+  }
+
+  /* Nastavitelný Zoom (Orbit režim na mobilu) */
+  #mob-zoom-pad {
+    display: none;
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 32;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 5px;
+    border-radius: 999px;
+    background: rgba(11, 18, 34, 0.62);
+    border: 1px solid rgba(148, 184, 255, 0.24);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .mz-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    font-size: 16px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mz-btn:active { transform: scale(0.92); }
+  .mz-slider-wrap {
+    width: 32px; height: 112px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #mob-zoom-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 104px; height: 6px;
+    transform: rotate(-90deg);
+    background: rgba(148, 163, 184, 0.32);
+    border-radius: 999px;
+    outline: none;
+    touch-action: none;
+  }
+  #mob-zoom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #38bdf8;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.6);
+  }
+  body.touch-ui-active #mob-zoom-pad,
+  body.game-active #mob-zoom-pad {
+    display: none !important;
+  }
+
+  /* Dotykové ovládání (Procházka & Herní režim) */
   #touch-controls {
     display: none;
     position: fixed;
@@ -540,29 +661,28 @@
 
   #joy-zone {
     position: fixed;
-    left: max(14px, env(safe-area-inset-left));
-    bottom: max(16px, env(safe-area-inset-bottom));
-    width: 136px; height: 136px;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 120px; height: 120px;
     display: flex; align-items: center; justify-content: center;
     pointer-events: auto;
     touch-action: none;
   }
   #joy-base {
-    width: 118px; height: 118px;
+    width: 104px; height: 104px;
     border-radius: 50%;
-    background: rgba(15, 23, 42, 0.45);
-    border: 1.5px solid rgba(148, 163, 184, 0.32);
+    background: rgba(15, 23, 42, 0.42);
+    border: 1.5px solid rgba(148, 163, 184, 0.3);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     position: relative;
-    box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.12);
   }
   #joy-knob {
-    width: 48px; height: 48px;
+    width: 42px; height: 42px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
     border: 2px solid rgba(255, 255, 255, 0.65);
-    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.55);
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.5);
     position: absolute;
     left: 50%; top: 50%;
     transform: translate(-50%, -50%);
@@ -571,22 +691,22 @@
 
   .touch-right-pad {
     position: fixed;
-    right: max(14px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 10px;
+    gap: 8px;
     pointer-events: none;
   }
   .touch-throttle {
     display: flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(15, 23, 42, 0.62);
+    gap: 5px;
+    background: rgba(15, 23, 42, 0.58);
     border: 1px solid rgba(148, 163, 184, 0.28);
     border-radius: 999px;
-    padding: 5px 6px;
+    padding: 4px 5px;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     pointer-events: auto;
@@ -607,26 +727,25 @@
     justify-content: center;
   }
   .t-btn:active { transform: scale(0.94); }
-  .t-spd { width: 38px; height: 38px; font-size: 18px; }
-  #t-speed-stop { min-width: 56px; height: 38px; padding: 0 10px; font-size: 12px; color: #38bdf8; }
+  .t-spd { width: 34px; height: 34px; font-size: 17px; }
+  #t-speed-stop { min-width: 50px; height: 34px; padding: 0 8px; font-size: 11.5px; color: #38bdf8; }
 
   .touch-combat {
     display: none;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     pointer-events: none;
   }
   body.game-active .touch-combat {
     display: flex;
   }
   #t-chemo {
-    height: 50px;
-    padding: 0 14px;
-    font-size: 13px;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 12.5px;
     background: rgba(249, 115, 22, 0.28);
     border-color: rgba(251, 146, 60, 0.7);
     color: #fed7aa;
-    box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25);
   }
   #t-chemo:disabled {
     opacity: 0.45;
@@ -635,94 +754,120 @@
     color: #94a3b8;
   }
   #t-fire {
-    width: 78px; height: 78px;
+    width: 68px; height: 68px;
     border-radius: 50%;
-    font-size: 12.5px;
+    font-size: 11.5px;
     line-height: 1.15;
     text-align: center;
     background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.92), rgba(14, 116, 144, 0.92));
     border: 2px solid rgba(186, 230, 253, 0.85);
     color: #ffffff;
-    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
   }
 
-  @media (max-width: 860px) {
-    .top-bar {
-      top: max(8px, env(safe-area-inset-top));
-      left: 8px; right: 8px;
-      gap: 6px;
-      flex-wrap: nowrap;
-      align-items: center;
+  /* Aktivace mobilního layoutu (telefony na výšku i na šířku) */
+  @media (max-width: 920px), (max-height: 520px) and (pointer: coarse) {
+    .top-bar,
+    .bottom-hud,
+    .controls-hint {
+      display: none !important;
     }
-    .title-card { padding: 7px 11px; flex-shrink: 0; }
-    .title-card h1 { font-size: 13.5px; }
-    .title-card p { display: none; }
-    .top-actions {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 5px;
-      padding-bottom: 2px;
-    }
-    .top-actions::-webkit-scrollbar { display: none; }
-    .top-actions .btn { padding: 6px 9px; font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+    #mob-bar { display: flex; }
+    #mob-phase-pill { display: block; }
+    #mob-zoom-pad { display: flex; }
+
+    .label-3d { font-size: 10px; padding: 2px 6px; }
 
     .sidebar-left, .sidebar-right {
-      top: 58px;
-      bottom: max(60px, calc(52px + env(safe-area-inset-bottom)));
-      width: min(86vw, 310px);
-      z-index: 40;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+      top: max(50px, calc(44px + env(safe-area-inset-top)));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(84vw, 300px);
+      z-index: 44;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s;
     }
-    .sidebar-left { left: 8px; transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; }
-    .sidebar-right { right: 8px; transform: translateX(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+    .sidebar-left { left: max(8px, env(safe-area-inset-left)); transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+    .sidebar-right { right: max(8px, env(safe-area-inset-right)); transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none; }
     body.mob-left-open .sidebar-left { transform: translateX(0); opacity: 1; pointer-events: auto; }
     body.mob-right-open .sidebar-right { transform: translateX(0); opacity: 1; pointer-events: auto; }
-
-    .mobile-drawer-bar { display: flex; }
-
-    .bottom-hud {
-      bottom: max(58px, calc(50px + env(safe-area-inset-bottom)));
-      max-width: calc(100vw - 16px);
-      min-width: 0;
-      width: calc(100vw - 16px);
+    body.mob-fullscreen .sidebar-left,
+    body.mob-fullscreen .sidebar-right {
+      transform: translateX(-140%) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
-    .phase-banner { padding: 8px 12px; }
-    .controls-hint { display: none; }
 
     #game-hud {
       top: max(6px, env(safe-area-inset-top));
-      left: 6px; right: 6px;
-      padding: 6px 8px;
+      left: max(6px, env(safe-area-inset-left));
+      right: max(6px, env(safe-area-inset-right));
+      padding: 5px 8px;
       gap: 6px;
       flex-wrap: wrap;
       justify-content: space-between;
     }
-    .ghud-group { gap: 6px; }
-    .ghud-bar-wrap { width: 92px; }
+    .ghud-card { padding: 4px 8px; gap: 6px; }
+    .ghud-bar-wrap { width: 84px; }
     .ghud-label { font-size: 9.5px; }
-    .ghud-stat { font-size: 11px; padding: 3px 7px; }
-    #btn-game-exit { padding: 5px 9px; font-size: 11px; }
-
-    #tcr-scanner { top: 96px; font-size: 11px; padding: 4px 10px; }
+    .ghud-stat { font-size: 11px; padding: 2px 6px; }
+    #btn-exit-game { padding: 4px 8px; font-size: 11px; }
+    #tcr-scanner { top: 86px; font-size: 11px; padding: 4px 10px; }
 
     .modal-card {
       max-height: 88dvh;
       overflow-y: auto;
-      padding: 18px 16px;
+      padding: 16px 14px;
       width: 94vw;
     }
   }
 
-  @media (max-width: 600px) {
-    .phase-banner .pb-text { display: none; }
+  /* Kompaktní režim NA ŠÍŘKU (Landscape) na mobilu */
+  @media (max-height: 520px) and (pointer: coarse), (max-width: 950px) and (orientation: landscape) {
+    #mob-phase-pill { display: none !important; }
+    #mob-bar { top: max(4px, env(safe-area-inset-top)); padding: 3px 5px; gap: 4px; }
+    .mob-pill { height: 30px; padding: 0 9px; font-size: 11.5px; }
+
+    .sidebar-left, .sidebar-right {
+      top: 40px;
+      bottom: 6px;
+      width: min(46vw, 300px);
+    }
+
+    #mob-zoom-pad { padding: 4px; gap: 4px; }
+    .mz-btn { width: 28px; height: 28px; font-size: 14px; }
+    .mz-slider-wrap { width: 28px; height: 84px; }
+    #mob-zoom-slider { width: 78px; }
+
+    /* Jednořádkový ultratenký herní HUD v landscape */
+    #game-hud {
+      top: 4px;
+      padding: 3px 6px;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    #game-hud > .ghud-card:first-child { display: none; }
+    .ghud-card { padding: 3px 6px; gap: 6px; flex-shrink: 0; }
+    .ghud-bar-wrap { width: 66px; }
+    #tcr-scanner { top: 44px; font-size: 10.5px; padding: 3px 8px; }
+
+    #joy-zone { width: 102px; height: 102px; left: max(8px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); }
+    #joy-base { width: 90px; height: 90px; }
+    #joy-knob { width: 36px; height: 36px; }
+    .touch-right-pad { right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+    .t-spd { width: 30px; height: 30px; font-size: 15px; }
+    #t-speed-stop { min-width: 44px; height: 30px; font-size: 10.5px; }
+    #t-chemo { height: 38px; padding: 0 10px; font-size: 11.5px; }
+    #t-fire { width: 60px; height: 60px; font-size: 10.5px; }
+
+    .modal-card { max-height: 92dvh; padding: 12px 14px; width: min(92vw, 560px); }
+    .modal-card h2 { font-size: 16px; margin-bottom: 4px; }
+    .modal-card .modal-sub { font-size: 11.5px; margin-bottom: 8px; }
+  }
+
+  @media (max-width: 560px) and (orientation: portrait) {
     .choice-row { grid-template-columns: 1fr; }
-    #joy-zone { width: 124px; height: 124px; left: 8px; bottom: max(12px, env(safe-area-inset-bottom)); }
-    #joy-base { width: 108px; height: 108px; }
-    #joy-knob { width: 44px; height: 44px; }
-    .touch-right-pad { right: 8px; bottom: max(12px, env(safe-area-inset-bottom)); }
-    #t-fire { width: 72px; height: 72px; font-size: 11.5px; }
+    .mob-pill .m-txt { display: none; }
+    .mob-pill.game-pill .m-txt { display: inline; }
   }
 </style>
 </head>
@@ -977,9 +1122,24 @@
   </div>
 </div>
 
-<div class="mobile-drawer-bar">
-  <button class="mob-drawer-btn" id="btn-mob-left">☰ Fáze &amp; Niky</button>
-  <button class="mob-drawer-btn" id="btn-mob-right">ℹ Detail buňky</button>
+<div id="mob-bar">
+  <button class="mob-pill" id="btn-mob-left" aria-label="Fáze a niky">☰ <span class="m-txt">Fáze</span></button>
+  <button class="mob-pill game-pill" id="btn-mob-game" aria-label="Herní režim">🎮 <span class="m-txt">Hra</span></button>
+  <button class="mob-pill" id="btn-mob-mode" aria-label="Přepnout režim pohybu">🚶 <span class="m-txt">Chůze</span></button>
+  <button class="mob-pill" id="btn-mob-labels" aria-label="Popisky">🏷</button>
+  <button class="mob-pill" id="btn-mob-fs" aria-label="Celá obrazovka">⛶</button>
+  <button class="mob-pill" id="btn-mob-right" aria-label="Detail buňky">ℹ</button>
+</div>
+<button id="btn-mob-fs-exit" aria-label="Ukončit celou obrazovku">✕</button>
+<button id="mob-phase-pill" aria-label="Aktuální fáze">Zdravá kostní dřeň</button>
+
+<div id="mob-zoom-pad" aria-label="Ovládání přiblížení">
+  <button class="mz-btn" id="mob-zoom-in" aria-label="Přiblížit">+</button>
+  <div class="mz-slider-wrap">
+    <input type="range" id="mob-zoom-slider" min="3" max="52" step="0.5" value="29" aria-label="Zoom">
+  </div>
+  <button class="mz-btn" id="mob-zoom-out" aria-label="Oddálit">−</button>
+  <button class="mz-btn" id="mob-zoom-reset" aria-label="Výchozí pohled" style="font-size:13px;">⟲</button>
 </div>
 
 <div id="touch-controls">
@@ -2418,8 +2578,9 @@
       lastPinchDist = dist; lastPinchMid = mid;
 
       if (state.mode === 'orbit' && !game.active) {
-        const zoomFactor = 1 - dDist * 0.0055;
-        orbit.goalRadius = Math.max(4.5, Math.min(44, orbit.goalRadius * zoomFactor));
+        const zoomFactor = 1 - dDist * 0.0065;
+        orbit.goalRadius = Math.max(3.0, Math.min(52, orbit.goalRadius * zoomFactor));
+        syncZoomSlider();
         const panSpeed = orbit.radius * 0.0016;
         const right = new THREE.Vector3(), up = new THREE.Vector3();
         camera.matrix.extractBasis(right, up, new THREE.Vector3());
@@ -2567,6 +2728,8 @@
     document.getElementById('pb-title').textContent = desc.title;
     document.getElementById('pb-text').textContent = desc.text;
     document.getElementById('pb-chips').innerHTML = desc.chips.map(c => `<span class="pb-chip">${c}</span>`).join('');
+    const mobPhasePill = document.getElementById('mob-phase-pill');
+    if (mobPhasePill) mobPhasePill.textContent = desc.title;
 
     const isPMF = (phase === 'myelofibrosis');
     fibrosisGroup.visible = isPMF && state.showEcm;
@@ -2607,14 +2770,39 @@
     legendList.appendChild(item);
   });
 
+  function isMobileViewport() {
+    return isTouchDevice || window.innerWidth <= 920 || window.innerHeight <= 520;
+  }
+
+  function syncZoomSlider() {
+    const sl = document.getElementById('mob-zoom-slider');
+    if (sl) sl.value = String(Math.max(3, Math.min(52, 55 - orbit.goalRadius)));
+  }
+
   function updateTouchUI() {
-    const showTouch = (isTouchDevice || window.innerWidth <= 860) && (state.mode === 'walk' || game.active);
+    const showTouch = isMobileViewport() && (state.mode === 'walk' || game.active);
     document.body.classList.toggle('touch-ui-active', showTouch);
     if (!showTouch) { joyInput.x = 0; joyInput.y = 0; }
+    const btnMobMode = document.getElementById('btn-mob-mode');
+    if (btnMobMode) {
+      const isWalk = state.mode === 'walk';
+      btnMobMode.classList.toggle('active', isWalk);
+      btnMobMode.innerHTML = isWalk ? '🔭 <span class="m-txt">Orbit</span>' : '🚶 <span class="m-txt">Chůze</span>';
+    }
+    const btnMobLabels = document.getElementById('btn-mob-labels');
+    if (btnMobLabels) btnMobLabels.classList.toggle('active', state.showLabels);
+    syncZoomSlider();
   }
 
   const btnMobLeft = document.getElementById('btn-mob-left');
   const btnMobRight = document.getElementById('btn-mob-right');
+  const btnMobGame = document.getElementById('btn-mob-game');
+  const btnMobMode = document.getElementById('btn-mob-mode');
+  const btnMobLabels = document.getElementById('btn-mob-labels');
+  const btnMobFs = document.getElementById('btn-mob-fs');
+  const btnMobFsExit = document.getElementById('btn-mob-fs-exit');
+  const mobPhasePillEl = document.getElementById('mob-phase-pill');
+
   function syncDrawerBtns() {
     if (btnMobLeft) btnMobLeft.classList.toggle('active', document.body.classList.contains('mob-left-open'));
     if (btnMobRight) btnMobRight.classList.toggle('active', document.body.classList.contains('mob-right-open'));
@@ -2630,6 +2818,71 @@
     document.body.classList.toggle('mob-right-open', willOpen);
     if (willOpen) document.body.classList.remove('mob-left-open');
     syncDrawerBtns();
+  });
+  if (mobPhasePillEl) mobPhasePillEl.addEventListener('click', () => {
+    document.body.classList.add('mob-left-open');
+    document.body.classList.remove('mob-right-open');
+    syncDrawerBtns();
+  });
+  if (btnMobGame) btnMobGame.addEventListener('click', () => {
+    document.body.classList.remove('mob-left-open', 'mob-right-open'); syncDrawerBtns();
+    stopTour();
+    document.getElementById('modal-game-start').classList.add('open');
+  });
+  if (btnMobMode) btnMobMode.addEventListener('click', () => {
+    document.body.classList.remove('mob-left-open', 'mob-right-open'); syncDrawerBtns();
+    setMode(state.mode === 'walk' ? 'orbit' : 'walk');
+  });
+  if (btnMobLabels) btnMobLabels.addEventListener('click', () => {
+    state.showLabels = !state.showLabels;
+    const chk = document.getElementById('chk-labels');
+    if (chk) chk.checked = state.showLabels;
+    if (!game.active) document.getElementById('labels-layer').style.display = state.showLabels ? 'block' : 'none';
+    btnMobLabels.classList.toggle('active', state.showLabels);
+  });
+
+  function setMobileFullscreen(enable) {
+    document.body.classList.remove('mob-left-open', 'mob-right-open'); syncDrawerBtns();
+    document.body.classList.toggle('mob-fullscreen', enable);
+    const el = document.documentElement;
+    if (enable) {
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) { try { el.webkitRequestFullscreen(); } catch(e) {} }
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) { try { document.webkitExitFullscreen(); } catch(e) {} }
+    }
+  }
+  if (btnMobFs) btnMobFs.addEventListener('click', () => setMobileFullscreen(true));
+  if (btnMobFsExit) btnMobFsExit.addEventListener('click', () => setMobileFullscreen(false));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('mob-fullscreen')) {
+      document.body.classList.remove('mob-fullscreen');
+    }
+  });
+
+  // Nastavitelný Zoom (tlačítka + posuvník)
+  const mzIn = document.getElementById('mob-zoom-in');
+  const mzOut = document.getElementById('mob-zoom-out');
+  const mzReset = document.getElementById('mob-zoom-reset');
+  const mzSlider = document.getElementById('mob-zoom-slider');
+  if (mzIn) mzIn.addEventListener('click', () => {
+    stopTour();
+    orbit.goalRadius = Math.max(3.0, orbit.goalRadius * 0.78);
+    syncZoomSlider();
+  });
+  if (mzOut) mzOut.addEventListener('click', () => {
+    stopTour();
+    orbit.goalRadius = Math.min(52, orbit.goalRadius * 1.26);
+    syncZoomSlider();
+  });
+  if (mzReset) mzReset.addEventListener('click', () => {
+    goToPreset('overview');
+    setTimeout(syncZoomSlider, 50);
+  });
+  if (mzSlider) mzSlider.addEventListener('input', e => {
+    stopTour();
+    orbit.goalRadius = Math.max(3.0, Math.min(52, 55 - parseFloat(e.target.value)));
   });
 
   // Virtuální joystick pro mobilní řízení směru
@@ -2684,11 +2937,12 @@
 
   document.querySelectorAll('.phase-btn').forEach(btn => btn.addEventListener('click', () => {
     setPhase(btn.dataset.phase);
-    if (window.innerWidth <= 860) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
+    if (isMobileViewport()) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
   }));
   document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
     goToPreset(btn.dataset.view);
-    if (window.innerWidth <= 860) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
+    syncZoomSlider();
+    if (isMobileViewport()) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
   }));
   document.getElementById('btn-mode-orbit').addEventListener('click', () => setMode('orbit'));
   document.getElementById('btn-mode-walk').addEventListener('click', () => {
@@ -3008,6 +3262,12 @@
     updateTouchUI();
   });
 
+  if (isMobileViewport()) {
+    state.showLabels = false;
+    const chkLbl = document.getElementById('chk-labels');
+    if (chkLbl) chkLbl.checked = false;
+    document.getElementById('labels-layer').style.display = 'none';
+  }
   setPhase('healthy');
   selectCellType('hsc');
   updateTouchUI();

@@ -1,0 +1,3018 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>3D Atlas kostní dřeně – Výuka hematologie, HSCT &amp; Herní režim T-lymfocyt</title>
+<style>
+  :root {
+    --bg: #070c18;
+    --panel: rgba(11, 18, 34, 0.88);
+    --panel-border: rgba(148, 184, 255, 0.18);
+    --text: #e8f0ff;
+    --muted: #93a8cc;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --danger: #f43f5e;
+    --success: #34d399;
+    --purple: #c084fc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  #canvas-container {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  #canvas-container.dragging { cursor: grabbing; }
+  #canvas-container.walk-mode { cursor: crosshair; }
+
+  /* Top Header */
+  .top-bar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none; z-index: 20; gap: 12px;
+    transition: opacity 0.25s ease;
+  }
+  .title-card {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 10px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  .title-card h1 {
+    font-size: 15px; font-weight: 700; letter-spacing: 0.01em; color: #fff;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .title-card h1 .badge {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    background: rgba(56, 189, 248, 0.18); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .title-card p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .top-actions {
+    pointer-events: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .btn {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.18s ease;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  }
+  .btn:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(20, 32, 58, 0.94); transform: translateY(-1px); }
+  .btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+  }
+  .btn.walk-active {
+    background: rgba(52, 211, 153, 0.22);
+    border-color: var(--success);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.28);
+  }
+  .btn.game-btn {
+    background: linear-gradient(135deg, rgba(45, 212, 191, 0.25), rgba(56, 189, 248, 0.25));
+    border-color: rgba(45, 212, 191, 0.65);
+    color: #fff;
+  }
+  .btn.game-btn:hover {
+    background: linear-gradient(135deg, rgba(45, 212, 191, 0.4), rgba(56, 189, 248, 0.4));
+    box-shadow: 0 0 22px rgba(45, 212, 191, 0.4);
+  }
+
+  /* Left Sidebar */
+  .sidebar-left {
+    position: fixed; top: 82px; left: 16px; bottom: 16px;
+    width: 300px;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none; z-index: 20;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .panel {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 11px 13px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.42);
+  }
+  .panel-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148,184,255,0.25) transparent;
+  }
+  .section-title {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-bottom: 7px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .scenario-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px;
+    background: rgba(255,255,255,0.04); padding: 3px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 11.5px; font-weight: 700; padding: 6px 8px; border-radius: 7px;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn.active { background: rgba(56, 189, 248, 0.22); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  .tab-btn.pathology-tab.active { background: rgba(244, 63, 94, 0.26); color: #fff; }
+
+  .phase-list { display: flex; flex-direction: column; gap: 5px; }
+  .phase-btn {
+    text-align: left; width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 7px 9px;
+    color: var(--text); cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .phase-btn:hover { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.35); }
+  .phase-btn.active { background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(99,102,241,0.18)); border-color: var(--accent); }
+  .phase-btn.disease-btn:hover { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.4); }
+  .phase-btn.disease-btn.active { background: linear-gradient(135deg, rgba(244,63,94,0.26), rgba(168,85,247,0.18)); border-color: var(--danger); }
+  .phase-btn .p-head { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .phase-btn .p-num {
+    min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); color: #fff;
+    font-size: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .phase-btn.active .p-num { background: var(--accent); color: #051020; }
+  .phase-btn.disease-btn.active .p-num { background: var(--danger); color: #fff; }
+  .phase-btn .p-desc { font-size: 10.8px; color: var(--muted); margin-top: 2px; line-height: 1.32; }
+
+  .view-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .view-btn {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 8px; padding: 6px 7px;
+    color: var(--text); font-size: 11px; font-weight: 600;
+    cursor: pointer; text-align: left;
+    transition: all 0.16s ease;
+  }
+  .view-btn:hover { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.12); }
+  .view-btn.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.2); }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0; font-size: 11.5px; color: var(--text);
+  }
+  .toggle-row label { cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between; }
+  .toggle-row input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+  /* Right Sidebar */
+  .sidebar-right {
+    position: fixed; top: 82px; right: 16px; bottom: 16px;
+    width: 306px;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none; z-index: 20;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .inspector-card { display: flex; flex-direction: column; gap: 7px; }
+  .inspector-header { display: flex; align-items: center; gap: 10px; }
+  .inspector-dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 12px currentColor; }
+  .inspector-title { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .inspector-sub { font-size: 10.8px; color: var(--accent); font-weight: 600; }
+  .inspector-body { font-size: 11.8px; color: #d5e2fa; line-height: 1.46; }
+  .inspector-hsct {
+    background: rgba(56, 189, 248, 0.1);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 7px 9px;
+    font-size: 11.3px; line-height: 1.44; color: #e2eeff;
+  }
+  .inspector-hsct strong { color: var(--accent); display: block; margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .legend-list { display: flex; flex-direction: column; gap: 3px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: 8px;
+    cursor: pointer; transition: background 0.15s ease;
+    font-size: 11.6px; color: var(--text);
+  }
+  .legend-item:hover { background: rgba(255,255,255,0.07); }
+  .legend-item.selected { background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.4); }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.35); }
+  .legend-meta { margin-left: auto; font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  /* Bottom HUD */
+  .bottom-hud {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    pointer-events: none; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    max-width: calc(100vw - 650px);
+    min-width: 340px;
+    transition: opacity 0.25s ease;
+  }
+  .phase-banner {
+    pointer-events: auto;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 9px 15px;
+    text-align: center;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+  }
+  .phase-banner.disease-mode { border-color: rgba(244, 63, 94, 0.45); }
+  .phase-banner .pb-title { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .phase-banner.disease-mode .pb-title { color: #fb7185; }
+  .phase-banner .pb-text { font-size: 11.3px; color: #dbe7ff; margin-top: 2px; line-height: 1.4; }
+  .phase-banner .pb-chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 6px; }
+  .pb-chip {
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: #e2eeff; border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .controls-hint {
+    background: rgba(7, 12, 24, 0.78);
+    border: 1px solid rgba(148,184,255,0.16);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 11px; color: var(--muted);
+    display: flex; align-items: center; gap: 10px;
+    white-space: nowrap;
+  }
+  .kbd {
+    display: inline-block; padding: 1px 5px; border-radius: 4px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10px;
+  }
+
+  /* 3D Floating Labels Layer */
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+  .label-3d {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(8, 15, 30, 0.84);
+    border: 1px solid rgba(148, 184, 255, 0.35);
+    color: #f1f6ff; padding: 3px 8px; border-radius: 999px;
+    font-size: 10.8px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    pointer-events: auto; cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.15s ease;
+  }
+  .label-3d.pathology { border-color: rgba(244, 63, 94, 0.65); background: rgba(40, 10, 22, 0.88); color: #ffe4e6; }
+  .label-3d:hover { border-color: var(--accent); background: rgba(15, 30, 58, 0.95); transform: translate(-50%, -108%) scale(1.04); }
+  .label-3d::after {
+    content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+    border-width: 5px 4px 0 4px; border-style: solid;
+    border-color: rgba(148, 184, 255, 0.5) transparent transparent transparent;
+  }
+
+  /* UI Hidden (Presentation Mode) & Game Mode Hiding */
+  body.ui-hidden .sidebar-left, body.game-active .sidebar-left { transform: translateX(-340px); opacity: 0; pointer-events: none; }
+  body.ui-hidden .sidebar-right, body.game-active .sidebar-right { transform: translateX(350px); opacity: 0; pointer-events: none; }
+  body.ui-hidden .title-card { opacity: 0.25; }
+  body.ui-hidden .title-card:hover { opacity: 1; }
+  body.game-active .top-bar { opacity: 0; pointer-events: none; }
+  body.game-active .phase-banner { display: none; }
+
+  /* =========================================================================
+     GAMING MODE HUD, CROSSHAIR, MODALS & FEEDBACK
+     ========================================================================= */
+  #game-hud {
+    display: none;
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    z-index: 30; pointer-events: none;
+    align-items: flex-start; justify-content: space-between; gap: 14px;
+  }
+  body.game-active #game-hud { display: flex; }
+
+  .ghud-card {
+    pointer-events: auto;
+    background: rgba(9, 16, 32, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(45, 212, 191, 0.35);
+    border-radius: 14px;
+    padding: 10px 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .ghud-bars {
+    display: flex; gap: 18px; align-items: center; flex: 1; justify-content: center;
+    max-width: 680px;
+  }
+  .bar-group { flex: 1; min-width: 210px; }
+  .bar-label {
+    display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 5px;
+  }
+  .bar-track {
+    height: 11px; border-radius: 999px; background: rgba(255,255,255,0.1);
+    overflow: hidden; border: 1px solid rgba(255,255,255,0.14);
+  }
+  .bar-fill { height: 100%; width: 50%; border-radius: 999px; transition: width 0.25s ease; }
+  .bar-fill.disease { background: linear-gradient(90deg, #f43f5e, #e11d48, #d946ef); box-shadow: 0 0 12px rgba(244,63,94,0.6); }
+  .bar-fill.healthy { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 12px rgba(52,211,153,0.5); }
+
+  .ghud-stats {
+    display: flex; align-items: center; gap: 14px; font-size: 12.5px; font-weight: 700;
+  }
+  .ghud-stat span { display: block; font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .speed-ctrl { display: flex; align-items: center; gap: 4px; background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 9px; padding: 3px 5px; }
+  .speed-btn { background: rgba(30,41,59,0.9); color: var(--text); border: 1px solid rgba(148,163,184,0.22); border-radius: 6px; width: 22px; height: 22px; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .speed-btn:hover { background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.5); }
+  #ghud-speed { font-size: 12px; font-weight: 700; color: #38bdf8; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+  .btn.chemo-btn { padding: 6px 10px; background: linear-gradient(135deg, rgba(168,85,247,0.34), rgba(245,158,11,0.3)); border-color: rgba(192,132,252,0.7); color: #fef3c7; font-weight: 700; }
+  .btn.chemo-btn:hover:not(:disabled) { background: linear-gradient(135deg, rgba(168,85,247,0.5), rgba(245,158,11,0.45)); box-shadow: 0 0 18px rgba(192,132,252,0.45); }
+  .btn.chemo-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+  .zone-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; transition: all 0.2s ease; }
+  .zone-pill.in-marrow { background: rgba(148,163,184,0.16); border: 1px solid rgba(148,163,184,0.35); color: #cbd5e1; }
+  .zone-pill.in-vessel { background: rgba(244,63,94,0.28); border: 1px solid rgba(251,113,133,0.75); color: #ffe4e6; box-shadow: 0 0 14px rgba(244,63,94,0.45); }
+
+  /* Center Crosshair & TCR Target Scanner */
+  #game-crosshair {
+    display: none; position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 25; pointer-events: none;
+  }
+  body.game-active #game-crosshair { display: block; }
+  .xhair-ring {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid rgba(45, 212, 191, 0.85);
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.45);
+    position: relative; transition: all 0.12s ease;
+  }
+  .xhair-ring::before, .xhair-ring::after {
+    content: ""; position: absolute; background: rgba(45, 212, 191, 0.9);
+  }
+  .xhair-ring::before { width: 2px; height: 10px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .xhair-ring::after  { height: 2px; width: 10px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .xhair-ring.lock-enemy { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244,63,94,0.85); transform: scale(1.16); }
+  .xhair-ring.lock-healthy { border-color: #34d399; box-shadow: 0 0 14px rgba(52,211,153,0.7); }
+
+  #tcr-scanner {
+    position: fixed; top: calc(50% + 26px); left: 50%; transform: translateX(-50%);
+    z-index: 25; pointer-events: none;
+    padding: 4px 11px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(148,184,255,0.3);
+    display: none;
+  }
+  #tcr-scanner.enemy { color: #fda4af; border-color: #f43f5e; background: rgba(50, 8, 22, 0.9); }
+  #tcr-scanner.healthy { color: #86efac; border-color: #34d399; background: rgba(6, 40, 28, 0.9); }
+
+  /* Damage / GvHD screen flash */
+  #screen-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 24;
+    opacity: 0; transition: opacity 0.28s ease;
+  }
+  #screen-flash.gvhd  { background: radial-gradient(circle, transparent 45%, rgba(244, 63, 94, 0.55) 100%); opacity: 1; }
+  #screen-flash.gvl   { background: radial-gradient(circle, transparent 60%, rgba(45, 212, 191, 0.25) 100%); opacity: 1; }
+  #screen-flash.chemo { background: radial-gradient(circle, rgba(168, 85, 247, 0.22) 15%, rgba(245, 158, 11, 0.5) 100%); opacity: 1; }
+
+  /* Floating Toast Feed during Game */
+  #game-toast-box {
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    z-index: 32; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .g-toast {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    backdrop-filter: blur(10px);
+    animation: toastFade 1.8s forwards;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .g-toast.good { background: rgba(16, 185, 129, 0.28); border: 1px solid #34d399; color: #d1fae5; }
+  .g-toast.bad  { background: rgba(244, 63, 94, 0.32); border: 1px solid #f43f5e; color: #ffe4e6; }
+  .g-toast.warn { background: rgba(245, 158, 11, 0.28); border: 1px solid #fbbf24; color: #fef3c7; }
+  @keyframes toastFade {
+    0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+    14% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; transform: translateY(-6px); }
+    100% { opacity: 0; transform: translateY(-16px); }
+  }
+
+  /* Game Setup & Result Modals */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(4, 8, 18, 0.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 520px;
+    background: rgba(12, 20, 38, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 18px; padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal-card h2 { font-size: 19px; color: #fff; display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+  .modal-card .sub { font-size: 12.5px; color: var(--muted); line-height: 1.48; margin-bottom: 16px; }
+
+  .choice-group { margin-bottom: 14px; }
+  .choice-group label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choice-btn {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 9px 10px; color: var(--text);
+    cursor: pointer; text-align: left; transition: all 0.16s ease;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.1); }
+  .choice-btn.active { border-color: #2dd4bf; background: rgba(45,212,191,0.2); color: #fff; }
+  .choice-btn strong { display: block; font-size: 12.5px; }
+  .choice-btn small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+  .rules-box {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 10px 12px; font-size: 11.8px; color: #d5e2fa;
+    line-height: 1.5; margin-bottom: 16px;
+  }
+  .rules-box li { margin-left: 16px; margin-bottom: 3px; }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+    border: none; color: #04131c; font-weight: 800; padding: 10px 18px; border-radius: 10px;
+    font-size: 13px; cursor: pointer; box-shadow: 0 6px 20px rgba(20,184,166,0.35);
+    transition: transform 0.15s ease;
+  }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+  .result-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px;
+  }
+  .r-stat {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px; padding: 10px; text-align: center;
+  }
+  .r-stat .val { font-size: 18px; font-weight: 800; color: #fff; }
+  .r-stat .lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  #webgl-error {
+    display: none; position: fixed; inset: 0; background: #070c18; color: #fff;
+    align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    padding: 24px; text-align: center; z-index: 100;
+  }
+
+  @media (max-width: 1120px) {
+    .sidebar-left { width: 250px; }
+    .sidebar-right { width: 255px; }
+    .bottom-hud { max-width: 44vw; min-width: 260px; }
+  }
+
+  /* --- MOBILNÍ ROZHRANÍ A DOTYKOVÉ OVLÁDÁNÍ --- */
+  .mobile-drawer-bar {
+    display: none;
+    position: fixed;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px; right: 10px;
+    z-index: 35;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .mob-drawer-btn {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #e2e8f0;
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+  .mob-drawer-btn.active {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #f0f9ff;
+  }
+  body.game-active .mobile-drawer-bar,
+  body.ui-hidden .mobile-drawer-bar {
+    display: none !important;
+  }
+
+  #touch-controls {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    pointer-events: none;
+  }
+  body.touch-ui-active #touch-controls {
+    display: block;
+  }
+  body.touch-ui-active .controls-hint,
+  body.touch-ui-active .speed-ctrl,
+  body.touch-ui-active #btn-game-chemo {
+    display: none !important;
+  }
+
+  #joy-zone {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 136px; height: 136px;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #joy-base {
+    width: 118px; height: 118px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1.5px solid rgba(148, 163, 184, 0.32);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    position: relative;
+    box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.12);
+  }
+  #joy-knob {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.55);
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .touch-right-pad {
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .touch-throttle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 999px;
+    padding: 5px 6px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    pointer-events: auto;
+  }
+  .t-btn {
+    pointer-events: auto;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    border-radius: 999px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .t-btn:active { transform: scale(0.94); }
+  .t-spd { width: 38px; height: 38px; font-size: 18px; }
+  #t-speed-stop { min-width: 56px; height: 38px; padding: 0 10px; font-size: 12px; color: #38bdf8; }
+
+  .touch-combat {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+  }
+  body.game-active .touch-combat {
+    display: flex;
+  }
+  #t-chemo {
+    height: 50px;
+    padding: 0 14px;
+    font-size: 13px;
+    background: rgba(249, 115, 22, 0.28);
+    border-color: rgba(251, 146, 60, 0.7);
+    color: #fed7aa;
+    box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25);
+  }
+  #t-chemo:disabled {
+    opacity: 0.45;
+    background: rgba(30, 41, 59, 0.6);
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+  }
+  #t-fire {
+    width: 78px; height: 78px;
+    border-radius: 50%;
+    font-size: 12.5px;
+    line-height: 1.15;
+    text-align: center;
+    background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.92), rgba(14, 116, 144, 0.92));
+    border: 2px solid rgba(186, 230, 253, 0.85);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
+  }
+
+  @media (max-width: 860px) {
+    .top-bar {
+      top: max(8px, env(safe-area-inset-top));
+      left: 8px; right: 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .title-card { padding: 7px 11px; flex-shrink: 0; }
+    .title-card h1 { font-size: 13.5px; }
+    .title-card p { display: none; }
+    .top-actions {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 5px;
+      padding-bottom: 2px;
+    }
+    .top-actions::-webkit-scrollbar { display: none; }
+    .top-actions .btn { padding: 6px 9px; font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
+
+    .sidebar-left, .sidebar-right {
+      top: 58px;
+      bottom: max(60px, calc(52px + env(safe-area-inset-bottom)));
+      width: min(86vw, 310px);
+      z-index: 40;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+    }
+    .sidebar-left { left: 8px; transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; }
+    .sidebar-right { right: 8px; transform: translateX(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+    body.mob-left-open .sidebar-left { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    body.mob-right-open .sidebar-right { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+    .mobile-drawer-bar { display: flex; }
+
+    .bottom-hud {
+      bottom: max(58px, calc(50px + env(safe-area-inset-bottom)));
+      max-width: calc(100vw - 16px);
+      min-width: 0;
+      width: calc(100vw - 16px);
+    }
+    .phase-banner { padding: 8px 12px; }
+    .controls-hint { display: none; }
+
+    #game-hud {
+      top: max(6px, env(safe-area-inset-top));
+      left: 6px; right: 6px;
+      padding: 6px 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .ghud-group { gap: 6px; }
+    .ghud-bar-wrap { width: 92px; }
+    .ghud-label { font-size: 9.5px; }
+    .ghud-stat { font-size: 11px; padding: 3px 7px; }
+    #btn-game-exit { padding: 5px 9px; font-size: 11px; }
+
+    #tcr-scanner { top: 96px; font-size: 11px; padding: 4px 10px; }
+
+    .modal-card {
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 18px 16px;
+      width: 94vw;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .phase-banner .pb-text { display: none; }
+    .choice-row { grid-template-columns: 1fr; }
+    #joy-zone { width: 124px; height: 124px; left: 8px; bottom: max(12px, env(safe-area-inset-bottom)); }
+    #joy-base { width: 108px; height: 108px; }
+    #joy-knob { width: 44px; height: 44px; }
+    .touch-right-pad { right: 8px; bottom: max(12px, env(safe-area-inset-bottom)); }
+    #t-fire { width: 72px; height: 72px; font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="labels-layer"></div>
+<div id="screen-flash"></div>
+<div id="game-toast-box"></div>
+
+<!-- Top Bar (Atlas Mode) -->
+<div class="top-bar">
+  <div class="title-card">
+    <h1>3D Atlas kostní dřeně <span class="badge">HSCT &amp; Patologie</span></h1>
+    <p>Krvetvorba, niky, transplantace, AML, indukční chemoterapie, PV a myelofibróza</p>
+  </div>
+  <div class="top-actions">
+    <button class="btn game-btn" id="btn-open-game" title="Zahrajte si v roli cytotoxického T-lymfocytu (GvL vs. GvHD)">🎮 Herní režim (T-lymfocyt)</button>
+    <button class="btn active" id="btn-mode-orbit" title="Volné otáčení a zoomování kolem modelu">🔭 Orbit &amp; Zoom</button>
+    <button class="btn" id="btn-mode-walk" title="Pohyb první osoby uvnitř dřeně (WASD + myš)">🚶 Procházka dření</button>
+    <button class="btn" id="btn-tour" title="Automatický plynulý průlet klíčovými místy dřeně">🎬 Průlet</button>
+    <button class="btn" id="btn-pause" title="Pozastavit / spustit pohyb buněk a krve">⏸ Pozastavit</button>
+    <button class="btn" id="btn-hide-ui" title="Skrýt panely pro prezentaci (klávesa H)">🖥 Prezentace</button>
+  </div>
+</div>
+
+<!-- Gaming Mode HUD -->
+<div id="game-hud">
+  <div class="ghud-card">
+    <div style="font-size:12.5px;font-weight:800;color:#2dd4bf;display:flex;align-items:center;gap:6px;">
+      🛡 CD8+ T-lymfocyt <span id="ghud-disease-badge" style="font-size:10px;background:rgba(244,63,94,0.25);color:#fda4af;padding:2px 7px;border-radius:999px;border:1px solid rgba(244,63,94,0.5);">AML</span>
+    </div>
+    <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Perforin / Granzym B · GvL mise</div>
+    <div id="ghud-zone" class="zone-pill in-marrow">🦴 Parenchym dřeně · Pomalý pohyb</div>
+  </div>
+
+  <div class="ghud-card ghud-bars">
+    <div class="bar-group">
+      <div class="bar-label">
+        <span style="color:#fda4af;">🦠 Progrese choroby (Nádorová nálož)</span>
+        <span id="ghud-disease-val" style="color:#fff;">14 / 36</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill disease" id="ghud-disease-bar" style="width:38%;"></div></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-label">
+        <span style="color:#86efac;">💚 Zdravá tkáň (Ochrana před GvHD)</span>
+        <span id="ghud-health-val" style="color:#fff;">100 %</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill healthy" id="ghud-health-bar" style="width:100%;"></div></div>
+    </div>
+  </div>
+
+  <div class="ghud-card ghud-stats">
+    <div class="ghud-stat"><span>Skóre</span><strong id="ghud-score" style="color:#38bdf8;">0</strong></div>
+    <div class="ghud-stat"><span>Čas</span><strong id="ghud-time">0:00</strong></div>
+    <div class="ghud-stat"><span>Rychlost</span><div class="speed-ctrl"><button class="speed-btn" id="btn-speed-down" title="Zpomalit (F)">−</button><strong id="ghud-speed">1.0×</strong><button class="speed-btn" id="btn-speed-up" title="Zrychlit (R)">+</button></div></div>
+    <button class="btn chemo-btn" id="btn-game-chemo" title="Hromadná chemoterapie (klávesa C) – zničí ~70 % dělících se nemocných buněk, ale poškodí i zdravou dřeň">💉 Chemo (2)</button>
+    <button class="btn" id="btn-game-mute" style="padding:6px 9px;" title="Zvukové efekty">🔊</button>
+    <button class="btn" id="btn-exit-game" style="padding:6px 10px;border-color:rgba(244,63,94,0.5);">✕ Ukončit</button>
+  </div>
+</div>
+
+<!-- Crosshair & Live TCR Scanner -->
+<div id="game-crosshair"><div class="xhair-ring" id="xhair-ring"></div></div>
+<div id="tcr-scanner"></div>
+
+<!-- Game Start Modal -->
+<div class="modal-backdrop" id="modal-game-start">
+  <div class="modal-card">
+    <h2>🎮 Herní režim: Cytotoxický T-lymfocyt (CD8+)</h2>
+    <p class="sub">Proletíte kostní dření jako dárcovský cytotoxický T-lymfocyt. Vaším úkolem je vyvolat <strong>GvL efekt</strong> (zničit všechny nemocné buňky), zabránit progresi choroby a zároveň nevyvolat těžkou <strong>GvHD</strong> ničením zdravých buněk.</p>
+
+    <div class="choice-group">
+      <label>1. Vyberte chorobu v kostní dřeni</label>
+      <div class="choice-row" id="game-disease-choices">
+        <button class="choice-btn active" data-gdisease="aml">
+          <strong>AML</strong>
+          <small>Myeloblasty s Auerovými tyčinkami &amp; LSC</small>
+        </button>
+        <button class="choice-btn" data-gdisease="pv">
+          <strong>Polycythemia vera</strong>
+          <small>Klonální JAK2+ megakaryocyty &amp; erytroblasty</small>
+        </button>
+        <button class="choice-btn" data-gdisease="myelofibrosis">
+          <strong>Myelofibróza</strong>
+          <small>Atypické megakaryocyty produkující TGF-β</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="choice-group">
+      <label>2. Obtížnost (rychlost progrese &amp; tolerance GvHD)</label>
+      <div class="choice-row" id="game-diff-choices">
+        <button class="choice-btn active" data-gdiff="easy">
+          <strong>Medik</strong>
+          <small>Pomalá mitóza · 6 povolených zásahů zdravých b.</small>
+        </button>
+        <button class="choice-btn" data-gdiff="medium">
+          <strong>Lékař</strong>
+          <small>Střední progrese · 4 zásahy zdravých b.</small>
+        </button>
+        <button class="choice-btn" data-gdiff="hard">
+          <strong>Profesor</strong>
+          <small>Rychlý relaps · jen CD znaky · 3 zásahy zdravých</small>
+        </button>
+      </div>
+    </div>
+
+    <ul class="rules-box">
+      <li><strong>Pohyb dření:</strong> <span class="kbd">← → ↑ ↓</span> (zatáčení do všech stran i nahoru/dolů), <span class="kbd">R / F</span> (zrychlit / zpomalit let vpřed až po stop a couvání), <span class="kbd">X</span> (stop), <span class="kbd">Shift</span> (sprint), <span class="kbd">A / D</span> &amp; <span class="kbd">Q / E</span> (úkrok / výška).</li>
+      <li><strong>Rychlý přesun cévou:</strong> Uvnitř <strong>krevního sinusoidu</strong> letíte téměř 4× rychleji (rychlý přesun krevním proudem); mimo cévu v hustém parenchymu dřeně je pohyb pomalejší.</li>
+      <li><strong>Útok Perforinem &amp; Granzymem B:</strong> <strong>Kliknutí na buňku</strong> nebo <span class="kbd">Mezerník</span> (střelba na střed zaměřovače).</li>
+      <li><strong>Chemoterapie (<span class="kbd">C</span>):</strong> Hromadný cytostatický puls (2 dávky) — zničí ~70 % dělících se nemocných buněk, ale poškodí i část zdravé dřeně. Klidové <em>LSC</em> v endosteální nice u AML přežívají (MRD)!</li>
+      <li><strong>Výhra:</strong> Eliminace 100 % nemocných buněk (<em>Kompletní remise – MRD negativní</em>).</li>
+      <li><strong>Prohra:</strong> Choroba přeroste dřeň (100 % nádorové nálože) <strong>nebo</strong> zničíte moc zdravých buněk (<em>Těžká GvHD</em>).</li>
+    </ul>
+
+    <div class="modal-actions">
+      <button class="btn" id="btn-cancel-game-modal">Zavřít</button>
+      <button class="btn-primary" id="btn-start-mission">▶ Spustit misi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over / Victory Modal -->
+<div class="modal-backdrop" id="modal-game-over">
+  <div class="modal-card">
+    <h2 id="go-title">🎉 Kompletní remise (MRD negativní)!</h2>
+    <p class="sub" id="go-desc"></p>
+    <div class="result-stats">
+      <div class="r-stat"><div class="val" id="go-score">0</div><div class="lbl">Skóre</div></div>
+      <div class="r-stat"><div class="val" id="go-kills">0</div><div class="lbl">Zničené nemocné b.</div></div>
+      <div class="r-stat"><div class="val" id="go-healthy-hits">0</div><div class="lbl">Zásahy zdravých (GvHD)</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btn-go-atlas">Zpět do 3D atlasu</button>
+      <button class="btn-primary" id="btn-go-replay">↻ Hrát znovu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Left Sidebar -->
+<div class="sidebar-left">
+  <div class="panel panel-scroll" style="flex: 1 1 auto;">
+    <div class="scenario-tabs">
+      <button class="tab-btn active" id="tab-hsct">🧬 Fáze HSCT</button>
+      <button class="tab-btn pathology-tab" id="tab-diseases">🔬 Choroby &amp; Léčba</button>
+    </div>
+
+    <div class="phase-list" id="list-hsct">
+      <button class="phase-btn active" data-phase="healthy">
+        <div class="p-head"><span class="p-num">1</span> Zdravá kostní dřeň</div>
+        <div class="p-desc">Fyziologická krvetvorba, obsazené niky, vyvážený vstup krvinek do sinusoidu.</div>
+      </button>
+      <button class="phase-btn" data-phase="conditioning">
+        <div class="p-head"><span class="p-num">2</span> Přípravný režim (Kondicionování)</div>
+        <div class="p-desc">Myeloablace vyprázdní dřeň. CAR/MSC niky uvolňují silný signál CXCL12.</div>
+      </button>
+      <button class="phase-btn" data-phase="homing">
+        <div class="p-head"><span class="p-num">3</span> Infuze štěpu &amp; Homing</div>
+        <div class="p-desc">Darované HSC (CD34+) připlouvají sinusoidem a migrují do uvolněných nik.</div>
+      </button>
+      <button class="phase-btn" data-phase="engraftment">
+        <div class="p-head"><span class="p-num">4</span> Přihojení (Engraftment)</div>
+        <div class="p-desc">Obnova krvetvorby, megakaryocytů, erytroblastů a zralých krvinek v oběhu.</div>
+      </button>
+    </div>
+
+    <div class="phase-list" id="list-diseases" style="display:none;">
+      <button class="phase-btn disease-btn" data-phase="aml">
+        <div class="p-head"><span class="p-num">AML</span> Akutní myeloidní leukémie</div>
+        <div class="p-desc">Hypercelulární dřeň zaplavená myeloblasty (Auerovy tyčinky), potlačení normální krvetvorby a obsazení niky LSC.</div>
+      </button>
+      <button class="phase-btn disease-btn" data-phase="induction">
+        <div class="p-head"><span class="p-num">3+7</span> Indukční chemoterapie</div>
+        <div class="p-desc">Apoptóza a rozpad blastů, hluboká dřeňová aplazie. V endosteální nice může přežívat MRD (LSC).</div>
+      </button>
+      <button class="phase-btn disease-btn" data-phase="pv">
+        <div class="p-head"><span class="p-num">PV</span> Polycythemia vera (JAK2+)</div>
+        <div class="p-desc">Panmyelóza, zmnožení erytroblastických ostrůvků, pleomorfní megakaryocyty a hustý, pomalý tok erytrocytů.</div>
+      </button>
+      <button class="phase-btn disease-btn" data-phase="myelofibrosis">
+        <div class="p-head"><span class="p-num">PMF</span> Primární myelofibróza (MF-3)</div>
+        <div class="p-desc">Hustá kolagenní a retikulinová fibróza, shluky atypických megakaryocytů, osteoskleróza a dakryocyty v sinusoidu.</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title"><span>Rychlé pohledy &amp; Niky</span></div>
+    <div class="view-grid" id="view-grid">
+      <button class="view-btn active" data-view="overview">🌐 Celkový pohled</button>
+      <button class="view-btn" data-view="endosteal">🦴 Endosteální nika</button>
+      <button class="view-btn" data-view="perivascular">🩸 Perivaskulární nika</button>
+      <button class="view-btn" data-view="sinusoid">🚇 Uvnitř sinusoidu</button>
+      <button class="view-btn" data-view="megakaryocyte">🧬 Megakaryocyt</button>
+      <button class="view-btn" data-view="erythroblastic">🔴 Erytrobl. ostrůvek</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="section-title"><span>Zobrazení a vrstvy</span></div>
+    <div class="toggle-row">
+      <label><span>3D popisky struktur</span><input type="checkbox" id="chk-labels" checked></label>
+    </div>
+    <div class="toggle-row">
+      <label><span>Průhledná stěna sinusoidu</span><input type="checkbox" id="chk-sinusoid-xray" checked></label>
+    </div>
+    <div class="toggle-row">
+      <label><span>Signál CXCL12 (homing)</span><input type="checkbox" id="chk-cxcl12" checked></label>
+    </div>
+    <div class="toggle-row">
+      <label><span>Retikulární síť / Fibróza</span><input type="checkbox" id="chk-ecm" checked></label>
+    </div>
+  </div>
+</div>
+
+<!-- Right Sidebar -->
+<div class="sidebar-right">
+  <div class="panel inspector-card" id="inspector-panel">
+    <div class="section-title"><span>Detail buňky / struktury</span><span style="font-weight:500;text-transform:none;letter-spacing:0;">Klikněte ve 3D</span></div>
+    <div class="inspector-header">
+      <div class="inspector-dot" id="insp-dot" style="background:#38bdf8;color:#38bdf8;"></div>
+      <div>
+        <div class="inspector-title" id="insp-title">Hematopoetická kmenová buňka (HSC)</div>
+        <div class="inspector-sub" id="insp-sub">CD34+ · CD38− · CXCR4+</div>
+      </div>
+    </div>
+    <div class="inspector-body" id="insp-body"></div>
+    <div class="inspector-hsct" id="insp-hsct"></div>
+  </div>
+
+  <div class="panel panel-scroll" style="flex:1;">
+    <div class="section-title"><span>Typy buněk a patologií</span></div>
+    <div class="legend-list" id="legend-list"></div>
+  </div>
+</div>
+
+<!-- Bottom HUD -->
+<div class="bottom-hud">
+  <div class="phase-banner" id="phase-banner">
+    <div class="pb-title" id="pb-title"></div>
+    <div class="pb-text" id="pb-text"></div>
+    <div class="pb-chips" id="pb-chips"></div>
+  </div>
+  <div class="controls-hint" id="controls-hint">
+    <span><span class="kbd">Tažení</span> Otáčet</span>
+    <span><span class="kbd">Kolečko</span> Zoom</span>
+    <span><span class="kbd">Shift+Tažení</span> Posun</span>
+    <span><span class="kbd">Klik</span> Detail buňky</span>
+  </div>
+</div>
+
+<div class="mobile-drawer-bar">
+  <button class="mob-drawer-btn" id="btn-mob-left">☰ Fáze &amp; Niky</button>
+  <button class="mob-drawer-btn" id="btn-mob-right">ℹ Detail buňky</button>
+</div>
+
+<div id="touch-controls">
+  <div id="joy-zone">
+    <div id="joy-base"><div id="joy-knob"></div></div>
+  </div>
+  <div class="touch-right-pad">
+    <div class="touch-throttle">
+      <button class="t-btn t-spd" id="t-speed-down" aria-label="Zpomalit">−</button>
+      <button class="t-btn" id="t-speed-stop" aria-label="Zastavit">STOP</button>
+      <button class="t-btn t-spd" id="t-speed-up" aria-label="Zrychlit">+</button>
+    </div>
+    <div class="touch-combat">
+      <button class="t-btn" id="t-chemo">💉 2</button>
+      <button class="t-btn" id="t-fire">🎯<br>ÚTOK</button>
+    </div>
+  </div>
+</div>
+
+<div id="webgl-error">
+  <h2>Nepodařilo se načíst 3D knihovnu Three.js</h2>
+  <p>Ujistěte se, že máte aktivní připojení k internetu (knihovna Three.js se načítá z CDN) a prohlížeč podporuje WebGL.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+        onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';"></script>
+
+<script>
+(function() {
+  if (typeof THREE === 'undefined') {
+    document.getElementById('webgl-error').style.display = 'flex';
+    return;
+  }
+
+  /* =========================================================================
+     1. ODBORNÁ DATABÁZE BUNĚK, STRUKTUR A PATOLOGIÍ
+     ========================================================================= */
+  const CELL_INFO = {
+    hsc: {
+      name: 'Hematopoetická kmenová buňka (HSC)',
+      markers: 'CD34+ · CD38− · CD90+ · CXCR4+',
+      color: '#38bdf8',
+      short: 'Kmenová buňka',
+      body: 'Vzácná multipotentní buňka s vysokým poměrem jádro/cytoplazma a schopností sebeobnovy. Klidové HSC sídlí v endosteální a perivaskulární nice.',
+      hsct: 'Nositelka trvalého přihojení štěpu. Po infuzi využívá osu CXCR4–CXCL12 pro homing, prochází endotelem sinusoidu a osidluje uvolněnou niku.'
+    },
+    mpp: {
+      name: 'Multipotentní progenitor (MPP / HPC)',
+      markers: 'CD34+ · CD38+ · Ki-67+',
+      color: '#818cf8',
+      short: 'Progenitor',
+      body: 'Rychle proliferující potomek HSC s omezenou sebeobnovou, větvící se do myeloidní (CMP) a lymfoidní (CLP) linie v perivaskulárním prostoru.',
+      hsct: 'Zajišťuje časnou hematologickou obnovu (první týdny po transplantaci), než převezmou kontrolu dlouhodobé LT-HSC.'
+    },
+    megakaryocyte: {
+      name: 'Megakaryocyt s prodestičkami',
+      markers: 'CD41+ · CD61+ · polyploidní jádro',
+      color: '#c084fc',
+      short: 'Tvorba destiček',
+      body: 'Největší buňka kostní dřeně (50–100 μm) s laločnatým polyploidním jádrem. Naléhá na stěnu sinusoidu a vysílá výběžky (prodestičky) do lumen cévy.',
+      hsct: 'Vzestup trombocytů (>20×10⁹/l bez transfuzí) je klíčovým kritériem přihojení. U PV a PMF bývají megakaryocyty výrazně zmnožené a atypické.'
+    },
+    erythroblast: {
+      name: 'Erytroblastický ostrůvek',
+      markers: 'CD71+ · Glykoforin A+ · centrální makrofág',
+      color: '#fb7185',
+      short: 'Erytropoéza',
+      body: 'Centrální makrofág („buňka chůva“) zásobuje železem a signály prstenec dozrávajících erytroblastů, které po vypuzení jádra opouštějí dřeň jako retikulocyty.',
+      hsct: 'Masivně expandované u Polycythemia vera (PV). V AML jsou potlačeny blasty; po AB0-inkompatibilní HSCT může dojít k čisté aplazii červené řady (PRCA).'
+    },
+    erythrocyte: {
+      name: 'Erytrocyt (červená krvinka)',
+      markers: 'Bezjaderný bikonkávní disk · Hemoglobin',
+      color: '#ef4444',
+      short: 'Zralá krvinka',
+      body: 'Zralá bezjaderná buňka bikonkávního tvaru přenášející kyslík uvnitř sinusoidů a periferní krve.',
+      hsct: 'U PV vede nadprodukce erytrocytů k hyperviskozitě a trombózám (léčba venepunkcemi/cytoredukcí). V aplazii po indukci/HSCT je nutná transfuzní podpora.'
+    },
+    granulocyte: {
+      name: 'Granulocytární řada (Neutrofil)',
+      markers: 'CD15+ · CD33+ · segmentované jádro',
+      color: '#4ade80',
+      short: 'Myelopoéza',
+      body: 'Vývojová řada od myeloblastu po zralý segmentovaný neutrofil s antimikrobiálními granuly migrující do periferní krve.',
+      hsct: 'Neutrofilní přihojení (ANC > 0,5×10⁹/l) zásadně snižuje riziko febrilní neutropenie a sepse po indukční chemoterapii i HSCT.'
+    },
+    lymphocyte: {
+      name: 'Lymfocyt (T / B / NK buňka)',
+      markers: 'CD3+ (T) · CD19+ (B) · CD56+ (NK)',
+      color: '#2dd4bf',
+      short: 'Imunita / GvL',
+      body: 'Kompaktní kulovitá buňka s velkým tmavým jádrem. Dřeň je místem vývoje B-lymfocytů a rezervoárem paměťových T-buněk.',
+      hsct: 'Darované T-lymfocyty zprostředkovávají žádoucí efekt štěpu proti leukémii (GvL), ale mohou vyvolat i reakci štěpu proti hostiteli (GvHD).'
+    },
+    aml_blast: {
+      name: 'Myeloblast (AML blast)',
+      markers: 'CD34+ · CD117+ · MPO+ · Auerova tyčinka',
+      color: '#f43f5e',
+      short: 'AML patologie',
+      body: 'Nádorově transformovaná nezralá myeloidní buňka s blokem diferenciace, velkým jádrem s výraznými jadérky a typickou červenofialovou Auerovou tyčinkou v cytoplazmě.',
+      hsct: 'Zaplavením dřeně (≥20 % blastů) utlačuje normální krvetvorbu. Cílem indukční chemoterapie (3+7) je dosáhnout kompletní remise (<5 % blastů) před případnou alo-HSCT.'
+    },
+    lsc: {
+      name: 'Leukemická kmenová buňka (LSC / MRD)',
+      markers: 'CD34+ · CD38− · CD123+ · TIM-3+',
+      color: '#ff2e93',
+      short: 'Rezistence / MRD',
+      body: 'Klidová leukemická kmenová buňka „unášející“ (hijacking) endosteální niku. Díky klidovému stavu a ochraně od osteoblastů uniká antiproliferační chemoterapii.',
+      hsct: 'Hlavní zdroj minimální reziduální nemoci (MRD) a relapsu po indukční chemoterapii. Alogenní HSCT cílí na její eliminaci pomocí GvL efektu.'
+    },
+    apoptotic_blast: {
+      name: 'Apoptotický blast (po indukci 3+7)',
+      markers: 'Karyorhexe · Fragmentace DNA · Annexin V+',
+      color: '#94a3b8',
+      short: 'Efekt chemoterapie',
+      body: 'Leukemický blast v rozpadu po expozici cytarabinu a antracyklinu. Dochází ke kondenzaci a fragmentaci jádra a postupnému úklidu makrofágy.',
+      hsct: 'Rychlý rozpad velkého množství blastů vyžaduje profylaxi syndromu z rozpadu nádoru (TLS) a podpůrnou léčbu během následné aplazie.'
+    },
+    atypical_mk: {
+      name: 'Atypický megakaryocyt (PV / PMF)',
+      markers: 'JAK2 V617F / CALR / MPL · TGF-β++ · PDGF++',
+      color: '#d946ef',
+      short: 'MPN patologie',
+      body: 'Abnormální megakaryocyt s bizarním, hyperchromatickým „mrakovitým“ (cloud-like) jádrem. U myelofibrózy tvoří husté shluky (clusters) a uvolňuje profibrotické cytokiny.',
+      hsct: 'Nadměrná sekrece TGF-β a PDGF aktivuje stromální fibroblasty k ukládání retikulinu a kolagenu. U vysoce rizikové PMF je jedinou kurativní metodou alo-HSCT.'
+    },
+    fibrosis: {
+      name: 'Retikulinová a kolagenní fibróza (MF-3)',
+      markers: 'Kolagen I / III · Retikulin · Myofibroblasty',
+      color: '#eab308',
+      short: 'Myelofibróza',
+      body: 'Hustá síť ztluštělých vazivových vláken nahrazující krvetvornou tkáň (sekundární reaktivní proces vyvolaný klonálními megakaryocyty a monocyty).',
+      hsct: 'Způsobuje neúspěšnou aspiraci („dry tap“ – suchá punkce) a extramedulární hematopoézu (splenomegalii). Po úspěšné alo-HSCT může fibróza postupně regredovat!'
+    },
+    dacryocyte: {
+      name: 'Dakryocyt (slzičkovitý erytrocyt)',
+      markers: 'Poikilocytóza · Leukoerytroblastóza',
+      color: '#f97316',
+      short: 'Znak myelofibrózy',
+      body: 'Charakteristicky deformovaný erytrocyt kapkovitého tvaru vznikající mechanickým protlačováním buněk zjizvenou fibrotickou dření a slezinou.',
+      hsct: 'Typický morfologický nález v nátěru periferní krve u primární myelofibrózy společně s vyplavováním erytroblastů a nezralých granulocytů.'
+    },
+    msc: {
+      name: 'Stromální buňka (MSC / CAR buňka)',
+      markers: 'CXCL12++ · LepR+ · Nestin+ · CD105+',
+      color: '#fbbf24',
+      short: 'Perivaskulární nika',
+      body: 'Hvězdicovitá mezenchymální buňka obklopující sinusoidy. Produkuje CXCL12 (SDF-1) pro udržení HSC; u PMF se však diferencuje v myofibroblasty tvořící fibrózu.',
+      hsct: 'Přežívá kondicionování i indukční chemoterapii a po vyprázdnění dřeně zvyšuje sekreci CXCL12 pro homing darovaných HSC.'
+    },
+    osteoblast: {
+      name: 'Osteoblast & Endosteální nika',
+      markers: 'Runx2+ · Ang-1 · TPO · Osteoskleróza u PMF',
+      color: '#e2d5b5',
+      short: 'Endosteální nika',
+      body: 'Osteoblasty vystýlají kostní trámec a udržují klidové HSC. U pokročilé myelofibrózy dochází k jejich patologické aktivaci a ztluštění kosti (osteoskleróze).',
+      hsct: 'Chrání jak normální klidové HSC, tak bohužel i rezistentní leukemické kmenové buňky (LSC) před toxickým účinkem chemoterapie.'
+    },
+    adipocyte: {
+      name: 'Adipocyt (tuková buňka dřeně)',
+      markers: 'Lipidová vakuola · Adiponektin',
+      color: '#fde047',
+      short: 'Tuková tkáň',
+      body: 'Velká tuková buňka vyplňující prostory dřeně. V hypercelulární dřeni (AML, PV) mizí; naopak v aplazii po chemoterapii výrazně expanduje.',
+      hsct: 'Dynamický ukazatel buněčnosti kostní dřeně (celularity) v trepanobiopsii.'
+    },
+    sinusoid: {
+      name: 'Krevní sinusoid (fenestrovaný endotel)',
+      markers: 'CD31+ · E-selektin · VCAM-1',
+      color: '#dc2626',
+      short: 'Cévní bariéra',
+      body: 'Tenkostěnná céva umožňující vstup zralých krvinek do oběhu i homing štěpu. U myelofibrózy bývají sinusoidy výrazně dilatované s intrasinusoidální krvetvorbou.',
+      hsct: 'Vstupní brána darovaných HSC při transplantaci i místo výstupu blastů (AML) nebo dakryocytů (PMF) do periferní krve.'
+    },
+    bone: {
+      name: 'Trabekulární kost (Osteoskleróza u PMF)',
+      markers: 'Hydroxyapatit · Kolagen I · Ca²⁺',
+      color: '#cbd5e1',
+      short: 'Kostní trámec',
+      body: 'Porézní síť kostních trámců tvořící mechanický rámec dřeně. U pokročilé myelofibrózy dochází ke ztluštění a zahuštění trámců (osteoskleróza).',
+      hsct: 'Místo odběru trepanobiopsie (crista iliaca), která je nezbytná pro diagnostiku fibrózy (MF-0 až MF-3) a buněčnosti dřeně.'
+    }
+  };
+
+  const PHASE_DESCRIPTIONS = {
+    healthy: {
+      isDisease: false,
+      title: 'Zdravá kostní dřeň (fyziologický stav)',
+      text: 'Vyvážená buněčnost (~50 % krvetvorba / ~50 % tuk). Klidové HSC v nikách, normální megakaryocyty, erytroblastické ostrůvky a plynulý tok krve sinusoidem.',
+      chips: ['Celularita ~50 %', 'Vyvážená M:E 3:1', 'Fibróza MF-0']
+    },
+    conditioning: {
+      isDisease: false,
+      title: 'HSCT – Přípravný režim (Kondicionování / Myeloablace)',
+      text: 'Vysokodávková chemoterapie/radioterapie vyprázdní kostní dřeň. Přežívající CAR/MSC buňky uvolňují silný chemokinový signál CXCL12 pro přivolání štěpu.',
+      chips: ['Hluboká aplazie', 'CXCL12 +++', 'Uvolněné niky']
+    },
+    homing: {
+      isDisease: false,
+      title: 'HSCT – Infuze štěpu a Homing (Uhnízdění HSC)',
+      text: 'Darované CD34+ HSC (zářivě modré) připlouvají sinusoidem, váží se na endotel a aktivně migrují po gradientu CXCL12 do prázdných endosteálních a perivaskulárních nik.',
+      chips: ['Osa CXCR4–CXCL12', 'Diapedéza endotelem', 'Osídlení nik']
+    },
+    engraftment: {
+      isDisease: false,
+      title: 'HSCT – Přihojení štěpu (Engraftment & Rekonstituce)',
+      text: 'Uhnízděné darované HSC proliferují, obnovují erytroblastické ostrůvky, megakaryocyty a granulopoézu. Do sinusoidu znovu vstupují nové erytrocyty a trombocyty.',
+      chips: ['ANC > 0,5×10⁹/l', 'Trombocyty > 20×10⁹/l', 'Chimerismus dárce']
+    },
+    aml: {
+      isDisease: true,
+      title: 'Akutní myeloidní leukémie (AML)',
+      text: 'Extrémně hypercelulární dřeň zaplavená uniformními myeloblasty (část s Auerovými tyčinkami). Normální krvetvorba a tukové buňky jsou potlačeny; endosteální niku obsazují klidové LSC.',
+      chips: ['Blasty ≥ 20 % (CD34+/MPO+)', 'Auerovy tyčinky', 'Útlum normální krvetvorby', 'LSC v endosteální nice']
+    },
+    induction: {
+      isDisease: true,
+      title: 'Indukční chemoterapie (např. režim „3+7“)',
+      text: 'Masivní apoptóza a rozpad AML blastů (šedé fragmentované buňky) vede k hluboké dřeňové aplazii a expanzi adipocytů. V endosteální nice mohou přežívat rezistentní LSC (MRD).',
+      chips: ['Rozpad blastů (apoptóza)', 'Hypocelularita / Aplazie', 'Riziko MRD v nice', 'Nutná substituce a ATB']
+    },
+    pv: {
+      isDisease: true,
+      title: 'Polycythemia vera (PV – mutace JAK2 V617F)',
+      text: 'Hypercelulární dřeň s panmyelózou: výrazné zmnožení erytroblastických ostrůvků, pleomorfní megakaryocyty, úbytek tukových buněk a hustý, zpomalený tok erytrocytů (hyperviskozita).',
+      chips: ['Celularita 80–100 %', 'Panmyelóza (Ery+++)', 'Hyperviskozita v sinusoidu', 'JAK2 V617F']
+    },
+    myelofibrosis: {
+      isDisease: true,
+      title: 'Primární myelofibróza (PMF – fibrotická fáze MF-3)',
+      text: 'Hustá síť retikulinových a kolagenních vláken nahrazuje parenchym. Typické jsou shluky atypických megakaryocytů (TGF-β), osteoskleróza kosti, dilatovaný sinusoid a slzičkovité dakryocyty.',
+      chips: ['Fibróza MF-3 (Dry tap)', 'Shluky atyp. megakaryocytů', 'Osteoskleróza', 'Dakryocyty v oběhu']
+    }
+  };
+
+  /* =========================================================================
+     2. INICIALIZACE SCÉNY, KAMERY, RENDERERU A OSVĚTLENÍ
+     ========================================================================= */
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070c18);
+  scene.fog = new THREE.FogExp2(0x070c18, 0.014);
+
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.15, 220);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const joyInput = { x: 0, y: 0 };
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x241326, 0.88));
+  const dirLight = new THREE.DirectionalLight(0xfff4e6, 1.25);
+  dirLight.position.set(18, 28, 20);
+  scene.add(dirLight);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+  rimLight.position.set(-22, -10, -18);
+  scene.add(rimLight);
+  const nicheLight1 = new THREE.PointLight(0x38bdf8, 1.1, 28);
+  nicheLight1.position.set(-10, 2, -2);
+  scene.add(nicheLight1);
+  const nicheLight2 = new THREE.PointLight(0xf43f5e, 0.9, 32);
+  nicheLight2.position.set(4, 0, 2);
+  scene.add(nicheLight2);
+
+  /* =========================================================================
+     3. STAV APLIKACE A KOLEKCE
+     ========================================================================= */
+  const state = {
+    mode: 'orbit',
+    phase: 'healthy',
+    paused: false,
+    tourActive: false,
+    tourTime: 0,
+    showLabels: true,
+    sinusoidXray: true,
+    showCxcl12: true,
+    showEcm: true,
+    selectedType: 'hsc'
+  };
+
+  const clickableObjects = [];
+  const labelAnchors = [];
+  const animatedCells = [];
+  const bloodFlowParticles = [];
+  const homingHSCs = [];
+  const cxcl12Particles = [];
+
+  let seed = 42197;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  }
+  function randRange(min, max) { return min + rand() * (max - min); }
+
+  function tagClickable(obj, type, labelText, isPathologyLabel = false, addToList = clickableObjects) {
+    obj.traverse(child => {
+      if (child.isMesh) {
+        child.userData.cellType = type;
+        child.userData.rootGroup = obj;
+        addToList.push(child);
+      }
+    });
+    if (labelText) {
+      labelAnchors.push({ obj, type, text: labelText, isPathologyLabel });
+    }
+  }
+
+  /* =========================================================================
+     4. ANATOMICKÉ STRUKTURY KOSTNÍ DŘENĚ
+     ========================================================================= */
+  const marrowRoot = new THREE.Group();
+  scene.add(marrowRoot);
+
+  const boneGroup = new THREE.Group();
+  marrowRoot.add(boneGroup);
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.78, metalness: 0.05 });
+
+  function createTrabecula(points, radiusStart, targetGroup = boneGroup, mat = boneMat) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const geom = new THREE.TubeGeometry(curve, 32, radiusStart, 14, false);
+    const pos = geom.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const noise = (Math.sin(v.x * 1.4) * Math.cos(v.y * 1.3) * Math.sin(v.z * 1.1)) * 0.32;
+      v.x += noise; v.y += noise * 0.8; v.z += noise;
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    geom.computeVertexNormals();
+    const mesh = new THREE.Mesh(geom, mat);
+    targetGroup.add(mesh);
+    return mesh;
+  }
+
+  createTrabecula([new THREE.Vector3(-17,-11,-12), new THREE.Vector3(-15,-4,-6), new THREE.Vector3(-14.5,3,-1), new THREE.Vector3(-15.5,10,5), new THREE.Vector3(-17,15,11)], 3.1);
+  createTrabecula([new THREE.Vector3(-16,-9,10), new THREE.Vector3(-13.5,-2,5), new THREE.Vector3(-14.2,4,1), new THREE.Vector3(-12.5,9,-6), new THREE.Vector3(-15,13,-13)], 2.5);
+  createTrabecula([new THREE.Vector3(-16,-11,-2), new THREE.Vector3(-7,-12.5,1), new THREE.Vector3(3,-12,-2), new THREE.Vector3(14,-10.5,-5)], 2.4);
+  createTrabecula([new THREE.Vector3(-15,12,-3), new THREE.Vector3(-5,13.5,-9), new THREE.Vector3(6,12.5,-11), new THREE.Vector3(16,10,-8)], 2.1);
+  tagClickable(boneGroup, 'bone', null);
+
+  const osteosclerosisGroup = new THREE.Group();
+  marrowRoot.add(osteosclerosisGroup);
+  const scleroMat = new THREE.MeshStandardMaterial({ color: 0xe7dec8, roughness: 0.65, metalness: 0.08 });
+  createTrabecula([new THREE.Vector3(-14,-10,-8), new THREE.Vector3(-11.2,-3,-3), new THREE.Vector3(-11.0,3.5,1), new THREE.Vector3(-12.5,9,6)], 2.2, osteosclerosisGroup, scleroMat);
+  createTrabecula([new THREE.Vector3(-13,-10,4), new THREE.Vector3(-4,-9.8,3), new THREE.Vector3(6,-9.5,-1), new THREE.Vector3(13,-8.5,-4)], 1.8, osteosclerosisGroup, scleroMat);
+  tagClickable(osteosclerosisGroup, 'bone', null);
+  const scleroLabelObj = new THREE.Object3D();
+  scleroLabelObj.position.set(-10.5, -3.5, -1.5);
+  osteosclerosisGroup.add(scleroLabelObj);
+  labelAnchors.push({ obj: scleroLabelObj, type: 'bone', text: 'Osteoskleróza (ztluštění trámců)', isPathologyLabel: true });
+  osteosclerosisGroup.visible = false;
+
+  const boneLabelObj = new THREE.Object3D();
+  boneLabelObj.position.set(-14.5, 7.5, 2.5);
+  marrowRoot.add(boneLabelObj);
+  labelAnchors.push({ obj: boneLabelObj, type: 'bone', text: 'Trabekulární kost (Endost)' });
+
+  const sinusoidCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(7, -8, -19), new THREE.Vector3(5.5, -3.5, -10),
+    new THREE.Vector3(3.2, -0.5, -2), new THREE.Vector3(4.5, 2.2, 6.5),
+    new THREE.Vector3(8.5, 5.5, 16), new THREE.Vector3(12, 8, 22)
+  ]);
+
+  const sinusoidRadius = 3.1;
+  const sinusoidGroup = new THREE.Group();
+  marrowRoot.add(sinusoidGroup);
+
+  const sinusoidWallMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdc2626, emissive: 0x3b0810, roughness: 0.35, metalness: 0.05,
+    transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false
+  });
+  sinusoidGroup.add(new THREE.Mesh(new THREE.TubeGeometry(sinusoidCurve, 72, sinusoidRadius, 24, false), sinusoidWallMat));
+
+  const endoRingMat = new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0x5c1018, roughness: 0.45, transparent: true, opacity: 0.42 });
+  for (let i = 1; i < 18; i++) {
+    const t = i / 18;
+    const pt = sinusoidCurve.getPoint(t);
+    const tangent = sinusoidCurve.getTangent(t);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(sinusoidRadius + 0.04, 0.06, 8, 28), endoRingMat);
+    ring.position.copy(pt);
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+    sinusoidGroup.add(ring);
+    for (let k = 0; k < 2; k++) {
+      const angle = (i * 1.7 + k * Math.PI) % (Math.PI * 2);
+      const normal = new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0).applyQuaternion(ring.quaternion);
+      const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfca5a5, roughness: 0.4 }));
+      nuc.scale.set(1.5, 0.45, 0.9);
+      nuc.position.copy(pt).addScaledVector(normal, sinusoidRadius + 0.08);
+      nuc.lookAt(pt);
+      sinusoidGroup.add(nuc);
+    }
+  }
+
+  const arterioleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-9,-10,-14), new THREE.Vector3(-8.2,-3,-7),
+    new THREE.Vector3(-7.8,3,-1), new THREE.Vector3(-8.5,9,6), new THREE.Vector3(-10,13,13)
+  ]);
+  const arterioleMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0x450a18, roughness: 0.3, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+  sinusoidGroup.add(new THREE.Mesh(new THREE.TubeGeometry(arterioleCurve, 44, 0.95, 14, false), arterioleMat));
+
+  tagClickable(sinusoidGroup, 'sinusoid', null);
+  const sinLabelObj = new THREE.Object3D();
+  sinLabelObj.position.copy(sinusoidCurve.getPoint(0.45)).add(new THREE.Vector3(0, 3.6, 0));
+  marrowRoot.add(sinLabelObj);
+  labelAnchors.push({ obj: sinLabelObj, type: 'sinusoid', text: 'Krevní sinusoid (Perivaskulární nika)' });
+
+  const ecmGroup = new THREE.Group();
+  marrowRoot.add(ecmGroup);
+  const ecmMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.24 });
+  for (let i = 0; i < 42; i++) {
+    const p1 = new THREE.Vector3(randRange(-12,12), randRange(-9,9), randRange(-12,12));
+    const p2 = p1.clone().add(new THREE.Vector3(randRange(-6,6), randRange(-5,5), randRange(-6,6)));
+    const mid = p1.clone().lerp(p2, 0.5).add(new THREE.Vector3(randRange(-1.5,1.5), randRange(-1.5,1.5), randRange(-1.5,1.5)));
+    ecmGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(p1, mid, p2).getPoints(10)), ecmMat));
+  }
+
+  function isOutsideSinusoid(pt, margin = 4.0) {
+    for (let t = 0; t <= 1; t += 0.05) {
+      if (pt.distanceTo(sinusoidCurve.getPoint(t)) < margin) return false;
+    }
+    return true;
+  }
+
+  const fibrosisGroup = new THREE.Group();
+  marrowRoot.add(fibrosisGroup);
+  const fibMat1 = new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0x713f12, emissiveIntensity: 0.28, roughness: 0.55 });
+  const fibMat2 = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, emissive: 0x44403c, emissiveIntensity: 0.2, roughness: 0.6 });
+  for (let i = 0; i < 58; i++) {
+    const p1 = new THREE.Vector3(randRange(-12,11), randRange(-9,9), randRange(-11,11));
+    const p2 = p1.clone().add(new THREE.Vector3(randRange(-9,9), randRange(-7,7), randRange(-9,9)));
+    const mid = p1.clone().lerp(p2, 0.5).add(new THREE.Vector3(randRange(-2.5,2.5), randRange(-2.5,2.5), randRange(-2.5,2.5)));
+    if (!isOutsideSinusoid(mid, 3.2)) continue;
+    fibrosisGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p1, mid, p2), 14, (i % 3 === 0) ? 0.14 : 0.08, 6, false), (i % 2 === 0) ? fibMat1 : fibMat2));
+  }
+  tagClickable(fibrosisGroup, 'fibrosis', null);
+  const fibLabelObj = new THREE.Object3D();
+  fibLabelObj.position.set(-4.5, 3.5, 4.5);
+  fibrosisGroup.add(fibLabelObj);
+  labelAnchors.push({ obj: fibLabelObj, type: 'fibrosis', text: 'Kolagenní a retikulinová fibróza (MF-3)', isPathologyLabel: true });
+  fibrosisGroup.visible = false;
+
+  /* =========================================================================
+     5. GENERÁTORY MORFOLOGICKY VĚRNÝCH BUNĚK
+     ========================================================================= */
+  function createRBCGeometry(scale = 0.45) {
+    const pts = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = (i / 16) * Math.PI;
+      pts.push(new THREE.Vector2(Math.sin(t) * scale, Math.cos(t) * scale * (0.22 + 0.34 * Math.pow(Math.sin(t), 2))));
+    }
+    return new THREE.LatheGeometry(pts, 18);
+  }
+  const rbcGeometry = createRBCGeometry(0.45);
+  const rbcMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.32, metalness: 0.05 });
+
+  function createDacryocyteMesh() {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(rbcGeometry, new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.25, roughness: 0.35 })));
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.72, 10), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 }));
+    tail.rotation.z = -Math.PI / 2; tail.position.set(0.48, 0, 0);
+    g.add(tail);
+    return g;
+  }
+
+  function createHSC(pos, isDonor = false, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 14), new THREE.MeshPhysicalMaterial({ color: isDonor ? 0x38bdf8 : 0x0ea5e9, emissive: isDonor ? 0x0284c7 : 0x0369a1, emissiveIntensity: isDonor ? 0.65 : 0.35, roughness: 0.2, transparent: true, opacity: 0.72 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, emissive: 0x1d4ed8, emissiveIntensity: 0.35, roughness: 0.4 })));
+    const recMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.5 });
+    for (let i = 0; i < 10; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / 10), theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const rec = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), recMat);
+      const dir = new THREE.Vector3(Math.sin(phi)*Math.cos(theta), Math.cos(phi), Math.sin(phi)*Math.sin(theta));
+      rec.position.copy(dir).multiplyScalar(0.75);
+      rec.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      g.add(rec);
+    }
+    marrowRoot.add(g);
+    tagClickable(g, 'hsc', withLabel ? 'HSC (CD34+ kmenová buňka)' : null);
+    return g;
+  }
+
+  function createMPP(pos) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.84, 16, 14), new THREE.MeshPhysicalMaterial({ color: 0x818cf8, emissive: 0x3730a3, emissiveIntensity: 0.22, roughness: 0.3, transparent: true, opacity: 0.72 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.45 })));
+    marrowRoot.add(g);
+    tagClickable(g, 'mpp', null);
+    return g;
+  }
+
+  function createMegakaryocyte(pos, sinusoidTargetPt, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(2.05, 22, 18), new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x581c87, emissiveIntensity: 0.22, roughness: 0.32, transparent: true, opacity: 0.66 }));
+    body.scale.set(1.08, 0.96, 1.04); g.add(body);
+    const nucMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, emissive: 0x3b0764, emissiveIntensity: 0.3, roughness: 0.45 });
+    [[0.45,0.25,0.2],[-0.45,0.35,-0.1],[0.1,-0.45,0.35],[-0.35,-0.25,-0.4],[0.25,0.1,-0.45],[-0.1,0.5,0.35]].forEach(o => {
+      const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), nucMat);
+      lobe.position.set(o[0], o[1], o[2]); g.add(lobe);
+    });
+    if (sinusoidTargetPt) {
+      const dir = new THREE.Vector3().subVectors(sinusoidTargetPt, pos);
+      const proMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0x86198f, emissiveIntensity: 0.35, roughness: 0.3 });
+      for (let k = 0; k < 3; k++) {
+        const mid = dir.clone().multiplyScalar(0.55).add(new THREE.Vector3((k-1)*0.5, (k%2-0.5)*0.5, (k-1)*0.35));
+        const end = dir.clone().multiplyScalar(0.95).add(new THREE.Vector3((k-1)*0.4, (k-1)*0.3, 0.3));
+        const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,0,0), mid, end);
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.14, 8, false), proMat));
+        for (let p = 0; p < 3; p++) {
+          const plt = new THREE.Mesh(new THREE.SphereGeometry(0.19, 8, 6), proMat);
+          plt.scale.set(1.2, 0.65, 1.0);
+          plt.position.copy(curve.getPoint(0.6 + p*0.18)).add(new THREE.Vector3(randRange(-0.2,0.2), randRange(-0.2,0.2), randRange(-0.2,0.2)));
+          g.add(plt);
+        }
+      }
+    }
+    marrowRoot.add(g);
+    tagClickable(g, 'megakaryocyte', withLabel ? 'Megakaryocyt (tvorba destiček)' : null);
+    return g;
+  }
+
+  function createAtypicalMegakaryocyte(pos, sizeScale = 1.0, withLabel = false, parentGroup = marrowRoot, clickList = clickableObjects) {
+    const g = new THREE.Group(); g.position.copy(pos); g.scale.setScalar(sizeScale);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1.85, 18, 16), new THREE.MeshPhysicalMaterial({ color: 0xd946ef, emissive: 0x701a75, emissiveIntensity: 0.28, roughness: 0.38, transparent: true, opacity: 0.68 }));
+    body.scale.set(1.18, 0.88, 1.05); g.add(body);
+    const nucMat = new THREE.MeshStandardMaterial({ color: 0x2e1065, emissive: 0x4c1d95, emissiveIntensity: 0.45, roughness: 0.55 });
+    for (let i = 0; i < 7; i++) {
+      const lobe = new THREE.Mesh(new THREE.DodecahedronGeometry(0.58, 0), nucMat);
+      lobe.position.set(randRange(-0.55,0.55), randRange(-0.45,0.45), randRange(-0.55,0.55));
+      g.add(lobe);
+    }
+    parentGroup.add(g);
+    tagClickable(g, 'atypical_mk', withLabel ? 'Shluk atypických megakaryocytů (TGF-β)' : null, true, clickList);
+    return g;
+  }
+
+  function createErythroblasticIsland(pos, withLabel = false, parentGroup = marrowRoot, clickList = clickableObjects, cellType = 'erythroblast') {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const mac = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 14), new THREE.MeshPhysicalMaterial({ color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.2, roughness: 0.4, transparent: true, opacity: 0.72 }));
+    mac.scale.set(1.15, 0.9, 1.05); g.add(mac);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.5 })));
+    const stageColors = [0xa855f7, 0xd946ef, 0xec4899, 0xf43f5e, 0xfb7185, 0xef4444];
+    for (let i = 0; i < 9; i++) {
+      const angle = (i/9)*Math.PI*2, elev = (i%3-1)*0.65, radius = 1.65 + (i%2)*0.25;
+      const eb = new THREE.Group(); eb.position.set(Math.cos(angle)*radius, elev, Math.sin(angle)*radius);
+      eb.add(new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 10), new THREE.MeshStandardMaterial({ color: stageColors[i % stageColors.length], roughness: 0.35 })));
+      const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.5 }));
+      nuc.position.set(0.12, 0.08, 0.12); eb.add(nuc);
+      g.add(eb);
+    }
+    parentGroup.add(g);
+    tagClickable(g, cellType, withLabel ? 'Erytroblastický ostrůvek' : null, false, clickList);
+    return g;
+  }
+
+  function createGranulocyte(pos, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.82, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0x4ade80, emissive: 0x14532d, emissiveIntensity: 0.2, roughness: 0.3, transparent: true, opacity: 0.62 })));
+    const nucMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45 });
+    [[-0.28,0.14,0],[0.26,0.18,0.1],[0.0,-0.26,-0.1]].forEach(p => {
+      const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), nucMat);
+      lobe.position.set(p[0], p[1], p[2]); g.add(lobe);
+    });
+    marrowRoot.add(g);
+    tagClickable(g, 'granulocyte', withLabel ? 'Granulocyt (Neutrofil)' : null);
+    return g;
+  }
+
+  function createLymphocyte(pos) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.64, 14, 12), new THREE.MeshPhysicalMaterial({ color: 0x2dd4bf, emissive: 0x115e59, emissiveIntensity: 0.25, roughness: 0.3, transparent: true, opacity: 0.68 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 })));
+    marrowRoot.add(g);
+    tagClickable(g, 'lymphocyte', null);
+    return g;
+  }
+
+  const amlCytoMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, emissive: 0x881337, emissiveIntensity: 0.32, roughness: 0.25, transparent: true, opacity: 0.64 });
+  const amlNucMat = new THREE.MeshStandardMaterial({ color: 0x4c0519, emissive: 0x881337, emissiveIntensity: 0.28, roughness: 0.4 });
+  const nucleolusMat = new THREE.MeshStandardMaterial({ color: 0xfda4af, emissive: 0xf43f5e, emissiveIntensity: 0.6 });
+  const auerMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf43f5e, emissiveIntensity: 0.8 });
+
+  function createAMLBlast(pos, hasAuerRod = false, withLabel = false, parentGroup = marrowRoot, clickList = clickableObjects) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 14), amlCytoMat));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 12), amlNucMat));
+    const n1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), nucleolusMat);
+    n1.position.set(0.22, 0.18, 0.25); g.add(n1);
+    if (hasAuerRod) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 6), auerMat);
+      rod.position.set(-0.55, 0.22, 0.42); rod.rotation.set(0.4, 0.2, 1.1); g.add(rod);
+    }
+    parentGroup.add(g);
+    tagClickable(g, 'aml_blast', withLabel ? 'Myeloblast (AML, Auerova tyčinka)' : null, true, clickList);
+    return g;
+  }
+
+  function createLSC(pos, withLabel = false, parentGroup = marrowRoot, clickList = clickableObjects) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14), new THREE.MeshPhysicalMaterial({ color: 0xff2e93, emissive: 0xbe185d, emissiveIntensity: 0.72, roughness: 0.2, transparent: true, opacity: 0.78 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 12), new THREE.MeshStandardMaterial({ color: 0x500724, roughness: 0.4 })));
+    parentGroup.add(g);
+    tagClickable(g, 'lsc', withLabel ? 'LSC / MRD (rezistentní leukemická kmenová b.)' : null, true, clickList);
+    return g;
+  }
+
+  const apoMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x334155, emissiveIntensity: 0.25, roughness: 0.65, transparent: true, opacity: 0.75 });
+  const apoFragMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
+  function createApoptoticBlast(pos, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.58, 0), apoMat);
+    core.scale.set(1.1, 0.75, 0.9); g.add(core);
+    for (let i = 0; i < 4; i++) {
+      const frag = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), apoFragMat);
+      frag.position.set(randRange(-0.7,0.7), randRange(-0.6,0.6), randRange(-0.7,0.7)); g.add(frag);
+    }
+    marrowRoot.add(g);
+    tagClickable(g, 'apoptotic_blast', withLabel ? 'Apoptotický blast (rozpad po 3+7)' : null, true);
+    return g;
+  }
+
+  function createMSC(pos, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.32, roughness: 0.38 });
+    const soma = new THREE.Mesh(new THREE.SphereGeometry(0.65, 14, 12), bodyMat);
+    soma.scale.set(1.3, 0.75, 0.9); g.add(soma);
+    for (let i = 0; i < 5; i++) {
+      const dir = new THREE.Vector3(randRange(-1,1), randRange(-1,1), randRange(-1,1)).normalize();
+      const len = randRange(1.8, 3.2);
+      const arm = new THREE.Mesh(new THREE.ConeGeometry(0.18, len, 7), bodyMat);
+      arm.position.copy(dir).multiplyScalar(len * 0.48);
+      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(arm);
+    }
+    marrowRoot.add(g);
+    tagClickable(g, 'msc', withLabel ? 'CAR / MSC buňka (zdroj CXCL12)' : null);
+    return g;
+  }
+
+  function createOsteoblast(pos, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 1.05), new THREE.MeshStandardMaterial({ color: 0xe2d5b5, emissive: 0x4a3f28, emissiveIntensity: 0.18, roughness: 0.55 }));
+    mesh.rotation.set(randRange(-0.3,0.3), randRange(-0.5,0.5), randRange(-0.3,0.3)); g.add(mesh);
+    marrowRoot.add(g);
+    tagClickable(g, 'osteoblast', withLabel ? 'Endosteální nika (Osteoblasty)' : null);
+    return g;
+  }
+
+  function createAdipocyte(pos, radius = 2.0, withLabel = false) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 16), new THREE.MeshPhysicalMaterial({ color: 0xfef08a, emissive: 0x713f12, emissiveIntensity: 0.12, roughness: 0.22, transparent: true, opacity: 0.78 })));
+    const nuc = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.5 }));
+    nuc.scale.set(1.4, 0.5, 1.0); nuc.position.set(radius * 0.92, 0.2, 0); g.add(nuc);
+    marrowRoot.add(g);
+    tagClickable(g, 'adipocyte', withLabel ? 'Adipocyt (tuková buňka)' : null);
+    return g;
+  }
+
+  /* =========================================================================
+     6. OSÍDLENÍ KOSTNÍ DŘENĚ
+     ========================================================================= */
+  function registerCell(group, category, amp = 0.14) {
+    animatedCells.push({
+      group, basePos: group.position.clone(), baseScale: group.scale.clone(),
+      phaseOffset: rand() * Math.PI * 2, amp, category, killedInGame: false
+    });
+  }
+
+  [[-11.8,-5.2,-3.5],[-11.5,-2.5,-1.8],[-11.2,0.5,-0.5],[-11.4,3.2,1.0],[-11.8,5.8,2.2],[-11.2,1.8,3.6],[-11.6,-1.2,4.2],[-10.8,4.5,-3.4]]
+    .forEach((p, idx) => registerCell(createOsteoblast(new THREE.Vector3(p[0],p[1],p[2]), idx === 2), 'stromal', 0.03));
+
+  [[-9.8,0.8,-0.3],[-9.9,3.4,1.2],[-9.7,-2.4,-1.2],[-9.6,2.1,3.2],[-0.2,0.6,-0.8],[0.2,3.2,5.4],[-5.4,2.4,0.5]]
+    .forEach((p, idx) => registerCell(createHSC(new THREE.Vector3(p[0],p[1],p[2]), false, idx === 0), 'hsc_resident', 0.1));
+
+  const mscPositions = [[0.1,-1.5,-2.5],[-0.4,2.5,4.2],[7.8,-1.2,-4.0],[8.2,3.5,5.5],[-5.8,0.8,-1.8],[-5.2,4.2,2.8],[1.2,-4.2,-8.5],[0.8,4.8,9.5]];
+  mscPositions.forEach((p, idx) => registerCell(createMSC(new THREE.Vector3(p[0],p[1],p[2]), idx === 0), 'stromal', 0.06));
+
+  const mk1SinPt = sinusoidCurve.getPoint(0.42);
+  registerCell(createMegakaryocyte(mk1SinPt.clone().add(new THREE.Vector3(-4.1,1.4,-0.5)), mk1SinPt, true), 'hematopoietic', 0.06);
+  const mk2SinPt = sinusoidCurve.getPoint(0.68);
+  registerCell(createMegakaryocyte(mk2SinPt.clone().add(new THREE.Vector3(4.2,-1.2,0.6)), mk2SinPt, false), 'hematopoietic', 0.06);
+
+  registerCell(createErythroblasticIsland(new THREE.Vector3(-4.2,-4.6,3.8), true), 'hematopoietic', 0.08);
+  registerCell(createErythroblasticIsland(new THREE.Vector3(-2.5,5.8,-4.5), false), 'hematopoietic', 0.08);
+
+  [[-4.5,-7.8,-6.5,2.3],[11.5,-5.0,-3.5,2.5],[10.8,7.2,-5.2,2.2],[-6.2,8.8,5.8,2.1],[2.5,-7.5,8.2,2.4]]
+    .forEach((d, idx) => registerCell(createAdipocyte(new THREE.Vector3(d[0],d[1],d[2]), d[3], idx === 0), 'adipocyte', 0.05));
+
+  let granLabeled = false;
+  for (let i = 0; i < 46; i++) {
+    const pt = new THREE.Vector3(randRange(-9.5,9.5), randRange(-6.5,7.5), randRange(-9.5,9.5));
+    if (!isOutsideSinusoid(pt, 4.1)) continue;
+    const r = rand();
+    if (r < 0.34) registerCell(createMPP(pt), 'hematopoietic', 0.16);
+    else if (r < 0.72) {
+      const showLbl = !granLabeled && pt.x < 2 && pt.y > -2;
+      if (showLbl) granLabeled = true;
+      registerCell(createGranulocyte(pt, showLbl), 'hematopoietic', 0.18);
+    } else registerCell(createLymphocyte(pt), 'hematopoietic', 0.2);
+  }
+
+  let amlLabeled = false;
+  for (let i = 0; i < 92; i++) {
+    const pt = new THREE.Vector3(randRange(-10.2,10.5), randRange(-8.0,8.5), randRange(-9.5,9.5));
+    if (!isOutsideSinusoid(pt, 3.7)) continue;
+    const hasAuer = (i % 3 === 0);
+    const showLbl = !amlLabeled && hasAuer && pt.x > -4 && pt.x < 2 && pt.y > 0 && pt.z > 0;
+    if (showLbl) amlLabeled = true;
+    const blast = createAMLBlast(pt, hasAuer, showLbl);
+    blast.visible = false;
+    registerCell(blast, 'aml_blast', 0.12);
+  }
+  [[-9.7,1.0,0.1],[-9.8,3.6,1.4],[-9.6,-2.0,-0.9]].forEach((p, idx) => {
+    const lsc = createLSC(new THREE.Vector3(p[0],p[1],p[2]), idx === 0);
+    lsc.visible = false;
+    registerCell(lsc, 'lsc', 0.08);
+  });
+
+  let apoLabeled = false;
+  for (let i = 0; i < 24; i++) {
+    const pt = new THREE.Vector3(randRange(-8.5,8.5), randRange(-6.0,6.5), randRange(-7.5,7.5));
+    if (!isOutsideSinusoid(pt, 4.0)) continue;
+    const showLbl = !apoLabeled && pt.x > -4 && pt.x < 3;
+    if (showLbl) apoLabeled = true;
+    const apo = createApoptoticBlast(pt, showLbl);
+    apo.visible = false;
+    registerCell(apo, 'apoptotic_blast', 0.22);
+  }
+
+  [[-7.2,-3.5,-4.5],[-1.8,-1.5,6.2],[8.5,-2.8,3.8],[9.2,4.5,-2.5],[-6.8,5.2,3.8],[1.2,6.2,-7.2]].forEach(p => {
+    const isl = createErythroblasticIsland(new THREE.Vector3(p[0],p[1],p[2]), false);
+    isl.visible = false; registerCell(isl, 'pv_extra', 0.09);
+  });
+  [[-2.5,1.2,5.5,1.15],[8.2,1.5,-6.0,0.85],[-6.2,-5.8,1.2,1.2]].forEach(p => {
+    const mk = createAtypicalMegakaryocyte(new THREE.Vector3(p[0],p[1],p[2]), p[3], false);
+    mk.visible = false; registerCell(mk, 'pv_extra', 0.06);
+  });
+
+  [[-2.5,1.0,2.2,1.15,true],[-0.4,2.4,1.5,0.9,false],[-1.6,-0.5,3.4,1.05,false],[-6.5,-2.8,-3.2,1.1,false],[-5.2,-1.4,-4.6,0.85,false],[8.2,1.8,-2.5,1.2,false],[9.5,0.2,-1.2,0.92,false]].forEach(p => {
+    const mk = createAtypicalMegakaryocyte(new THREE.Vector3(p[0],p[1],p[2]), p[3], p[4]);
+    mk.visible = false; registerCell(mk, 'pmf_mk', 0.04);
+  });
+
+  /* =========================================================================
+     7. PRŮTOK KRVE, HOMING HSC A CXCL12
+     ========================================================================= */
+  const pltMat = new THREE.MeshStandardMaterial({ color: 0xf0abfc, emissive: 0x701a75, emissiveIntensity: 0.3 });
+  for (let i = 0; i < 48; i++) {
+    const isRBC = i < 36;
+    const mesh = isRBC ? new THREE.Mesh(rbcGeometry, rbcMat) : new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), pltMat);
+    if (!isRBC) mesh.scale.set(1.3, 0.55, 1.0);
+    marrowRoot.add(mesh); tagClickable(mesh, isRBC ? 'erythrocyte' : 'megakaryocyte', null);
+    bloodFlowParticles.push({ mesh, t: rand(), speed: randRange(0.045,0.085), radialOffset: randRange(0.2, sinusoidRadius-0.75), angle: rand()*Math.PI*2, spin: new THREE.Vector3(randRange(-2,2),randRange(-2,2),randRange(-2,2)), kind: isRBC ? 'rbc' : 'plt' });
+  }
+  for (let i = 0; i < 58; i++) {
+    const mesh = new THREE.Mesh(rbcGeometry, rbcMat); mesh.visible = false; marrowRoot.add(mesh);
+    tagClickable(mesh, 'erythrocyte', null);
+    bloodFlowParticles.push({ mesh, t: rand(), speed: randRange(0.02,0.038), radialOffset: randRange(0.15, sinusoidRadius-0.6), angle: rand()*Math.PI*2, spin: new THREE.Vector3(randRange(-1,1),randRange(-1,1),randRange(-1,1)), kind: 'pv_rbc' });
+  }
+  for (let i = 0; i < 18; i++) {
+    const mesh = createDacryocyteMesh(); mesh.visible = false; marrowRoot.add(mesh);
+    tagClickable(mesh, 'dacryocyte', i === 0 ? 'Dakryocyt (slzičkovitý erytrocyt)' : null, true);
+    bloodFlowParticles.push({ mesh, t: rand(), speed: randRange(0.038,0.065), radialOffset: randRange(0.25, sinusoidRadius-0.7), angle: rand()*Math.PI*2, spin: new THREE.Vector3(randRange(-1.5,1.5),randRange(-1.5,1.5),randRange(-1.5,1.5)), kind: 'dacryocyte' });
+  }
+  for (let i = 0; i < 12; i++) {
+    const mesh = createAMLBlast(new THREE.Vector3(0,0,0), i % 2 === 0, false); mesh.scale.setScalar(0.75); mesh.visible = false;
+    bloodFlowParticles.push({ mesh, t: rand(), speed: randRange(0.035,0.06), radialOffset: randRange(0.2, sinusoidRadius-0.9), angle: rand()*Math.PI*2, spin: new THREE.Vector3(0.5,0.6,0.4), kind: 'aml_circ' });
+  }
+
+  [[-9.3,1.2,0.2],[-9.1,-1.8,-0.8],[-0.3,-0.2,-1.5],[-0.5,2.2,4.0],[-5.0,1.5,-1.0],[7.5,1.0,2.2]].forEach((p, idx) => {
+    const donorHSC = createHSC(new THREE.Vector3(0,0,0), true, false); donorHSC.visible = false;
+    const exitT = 0.28 + (idx / 6) * 0.42;
+    homingHSCs.push({ group: donorHSC, progress: (idx * 0.16) % 1, exitT, exitPoint: sinusoidCurve.getPoint(exitT), targetPos: new THREE.Vector3(p[0],p[1],p[2]) });
+  });
+
+  const cxcl12Group = new THREE.Group(); marrowRoot.add(cxcl12Group);
+  const cxclGeom = new THREE.SphereGeometry(0.11, 6, 6);
+  const cxclMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75 });
+  mscPositions.forEach(mp => {
+    const origin = new THREE.Vector3(mp[0], mp[1], mp[2]);
+    for (let k = 0; k < 12; k++) {
+      const m = new THREE.Mesh(cxclGeom, cxclMat); cxcl12Group.add(m);
+      cxcl12Particles.push({ mesh: m, origin, dir: new THREE.Vector3(randRange(-1,1), randRange(-1,1), randRange(-1,1)).normalize(), life: rand(), speed: randRange(0.25,0.5) });
+    }
+  });
+
+  /* =========================================================================
+     8. HERNÍ REŽIM: CYTOTOXICKÝ T-LYMFOCYT (GvL vs. GvHD)
+     ========================================================================= */
+  const GAME_SCALE = 2.4;
+  const game = {
+    active: false,
+    over: false,
+    inVessel: false,
+    disease: 'aml',       // 'aml' | 'pv' | 'myelofibrosis'
+    difficulty: 'easy',   // 'easy' | 'medium' | 'hard'
+    muted: false,
+    score: 0,
+    kills: 0,
+    healthyHits: 0,
+    maxHealthyHits: 6,
+    maxDiseaseCells: 34,
+    spawnInterval: 5.5,
+    spawnTimer: 0,
+    elapsed: 0,
+    enemies: [],          // { group, basePos, phaseOffset, type, alive }
+    enemyMeshes: [],
+    chemoCharges: 2,
+    chemoCooldown: 0,
+    beams: [],            // { line, life }
+    explosions: [],       // { particles: [{mesh, vel}], life }
+    chemoWaves: [],       // { mesh, life, maxLife }
+    group: new THREE.Group(),
+    audioCtx: null
+  };
+  scene.add(game.group);
+
+  // Jednoduchý Web Audio syntetizátor pro zvukové efekty bez externích souborů
+  function playSound(kind) {
+    if (game.muted) return;
+    try {
+      if (!game.audioCtx) game.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = game.audioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      if (kind === 'shoot') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(680, now); osc.frequency.exponentialRampToValueAtTime(240, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.11);
+      } else if (kind === 'kill') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
+      } else if (kind === 'gvhd') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now); osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        osc.start(now); osc.stop(now + 0.28);
+      } else if (kind === 'mitosis') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(300, now); osc.frequency.linearRampToValueAtTime(420, now + 0.18);
+        gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.21);
+      } else if (kind === 'chemo') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(260, now); osc.frequency.exponentialRampToValueAtTime(65, now + 0.55);
+        gain.gain.setValueAtTime(0.13, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.start(now); osc.stop(now + 0.6);
+      } else if (kind === 'win') {
+        [523, 659, 784, 1046].forEach((freq, idx) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(freq, now + idx * 0.11);
+          g.gain.setValueAtTime(0.1, now + idx * 0.11); g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+          o.connect(g); g.connect(ctx.destination); o.start(now + idx * 0.11); o.stop(now + idx * 0.11 + 0.36);
+        });
+      }
+    } catch (e) {}
+  }
+
+  function showGameToast(text, cls = 'good') {
+    const box = document.getElementById('game-toast-box');
+    const el = document.createElement('div');
+    el.className = 'g-toast ' + cls;
+    el.textContent = text;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 1850);
+  }
+
+  function flashScreen(cls) {
+    const el = document.getElementById('screen-flash');
+    el.className = cls;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 280);
+  }
+
+  function isInBloodVessel(worldPos) {
+    const sc = game.active ? GAME_SCALE : 1.0;
+    const localPt = worldPos.clone().divideScalar(sc);
+    const sinThresh = sinusoidRadius * (state.phase === 'myelofibrosis' ? 1.12 : 1.0) + 0.55;
+    for (let i = 0; i <= 32; i++) {
+      if (localPt.distanceTo(sinusoidCurve.getPoint(i / 32)) < sinThresh) return true;
+    }
+    for (let i = 0; i <= 20; i++) {
+      if (localPt.distanceTo(arterioleCurve.getPoint(i / 20)) < 1.35) return true;
+    }
+    return false;
+  }
+
+  function spawnEnemyCell(pos, isFromMitosis = false) {
+    let grp, type;
+    if (game.disease === 'aml') {
+      const isLsc = (!isFromMitosis && pos.x < -8.5 * GAME_SCALE);
+      if (isLsc) {
+        grp = createLSC(pos, false, game.group, game.enemyMeshes);
+        type = 'lsc';
+      } else {
+        grp = createAMLBlast(pos, Math.random() < 0.55, false, game.group, game.enemyMeshes);
+        type = 'aml_blast';
+      }
+    } else if (game.disease === 'pv') {
+      if (Math.random() < 0.45) {
+        grp = createAtypicalMegakaryocyte(pos, 0.85, false, game.group, game.enemyMeshes);
+        type = 'atypical_mk';
+      } else {
+        grp = createErythroblasticIsland(pos, false, game.group, game.enemyMeshes, 'erythroblast');
+        grp.scale.setScalar(0.75);
+        type = 'erythroblast';
+      }
+    } else {
+      grp = createAtypicalMegakaryocyte(pos, 0.88, false, game.group, game.enemyMeshes);
+      type = 'atypical_mk';
+    }
+    grp.scale.multiplyScalar(1.65);
+
+    const entry = {
+      group: grp,
+      basePos: pos.clone(),
+      targetScale: grp.scale.x,
+      phaseOffset: Math.random() * Math.PI * 2,
+      type,
+      alive: true
+    };
+    if (isFromMitosis) grp.scale.setScalar(0.05);
+    grp.traverse(ch => { if (ch.isMesh) ch.userData.gameEnemy = entry; });
+    game.enemies.push(entry);
+    return entry;
+  }
+
+  function clearGameEntities() {
+    while (game.group.children.length > 0) game.group.remove(game.group.children[0]);
+    game.enemies = [];
+    game.enemyMeshes = [];
+    game.beams = [];
+    game.explosions = [];
+    game.chemoWaves = [];
+    animatedCells.forEach(c => { c.killedInGame = false; });
+  }
+
+  function updateGameHUD() {
+    const aliveCount = game.enemies.filter(e => e.alive).length;
+    const diseasePct = Math.min(100, Math.round((aliveCount / game.maxDiseaseCells) * 100));
+    const healthPct = Math.max(0, Math.round(((game.maxHealthyHits - game.healthyHits) / game.maxHealthyHits) * 100));
+
+    document.getElementById('ghud-disease-val').textContent = `${aliveCount} / ${game.maxDiseaseCells}`;
+    document.getElementById('ghud-disease-bar').style.width = `${diseasePct}%`;
+    document.getElementById('ghud-health-val').textContent = `${healthPct} %`;
+    document.getElementById('ghud-health-bar').style.width = `${healthPct}%`;
+    document.getElementById('ghud-score').textContent = game.score;
+
+    const chemoBtn = document.getElementById('btn-game-chemo');
+    const tChemoBtn = document.getElementById('t-chemo');
+    if (game.chemoCharges <= 0) {
+      if (chemoBtn) { chemoBtn.textContent = '💉 Vyčerpáno'; chemoBtn.disabled = true; }
+      if (tChemoBtn) { tChemoBtn.textContent = '💉 0'; tChemoBtn.disabled = true; }
+    } else if (game.chemoCooldown > 0) {
+      const sec = Math.ceil(game.chemoCooldown);
+      if (chemoBtn) { chemoBtn.textContent = `💉 ${sec} s`; chemoBtn.disabled = true; }
+      if (tChemoBtn) { tChemoBtn.textContent = `💉 ${sec}s`; tChemoBtn.disabled = true; }
+    } else {
+      if (chemoBtn) { chemoBtn.textContent = `💉 Chemo (${game.chemoCharges})`; chemoBtn.disabled = false; }
+      if (tChemoBtn) { tChemoBtn.textContent = `💉 ${game.chemoCharges}`; tChemoBtn.disabled = false; }
+    }
+
+    const mins = Math.floor(game.elapsed / 60);
+    const secs = Math.floor(game.elapsed % 60).toString().padStart(2, '0');
+    document.getElementById('ghud-time').textContent = `${mins}:${secs}`;
+  }
+
+  function startGame() {
+    clearGameEntities();
+    document.getElementById('modal-game-start').classList.remove('open');
+    document.getElementById('modal-game-over').classList.remove('open');
+
+    const diffCfg = {
+      easy:   { interval: 5.5, maxHealthy: 6, initial: 12, maxEnemies: 30 },
+      medium: { interval: 3.8, maxHealthy: 4, initial: 15, maxEnemies: 32 },
+      hard:   { interval: 2.5, maxHealthy: 3, initial: 18, maxEnemies: 34 }
+    }[game.difficulty];
+
+    game.active = true;
+    game.over = false;
+    game.score = 0;
+    game.kills = 0;
+    game.healthyHits = 0;
+    game.maxHealthyHits = diffCfg.maxHealthy;
+    game.maxDiseaseCells = diffCfg.maxEnemies;
+    game.spawnInterval = diffCfg.interval;
+    game.spawnTimer = 0;
+    game.elapsed = 0;
+    game.chemoCharges = 2;
+    game.chemoCooldown = 0;
+
+    // Nastavíme podkladovou zdravou dřeň (u PMF přidáme lehkou fibrózu)
+    state.paused = false;
+    document.getElementById('btn-pause').textContent = '⏸ Pozastavit';
+    setPhase('healthy');
+    fibrosisGroup.visible = (game.disease === 'myelofibrosis') && state.showEcm;
+    osteosclerosisGroup.visible = (game.disease === 'myelofibrosis');
+
+    // Zvětšíme celou kostní dřeň pro herní měřítko a přizpůsobíme mlhu a světla
+    marrowRoot.scale.setScalar(GAME_SCALE);
+    scene.fog.density = 0.0062;
+    nicheLight1.position.set(-10 * GAME_SCALE, 2 * GAME_SCALE, -2 * GAME_SCALE);
+    nicheLight1.distance = 28 * GAME_SCALE;
+    nicheLight2.position.set(4 * GAME_SCALE, 0, 2 * GAME_SCALE);
+    nicheLight2.distance = 32 * GAME_SCALE;
+    game.inVessel = false;
+
+    const badgeText = { aml: 'AML (Myeloblasty & LSC)', pv: 'Polycythemia vera (JAK2+)', myelofibrosis: 'Myelofibróza (Atyp. MK)' }[game.disease];
+    document.getElementById('ghud-disease-badge').textContent = badgeText;
+
+    // Nasadíme počáteční nemocné buňky do zvětšené dřeně (včetně 2 LSC u endostu pro AML)
+    if (game.disease === 'aml') {
+      spawnEnemyCell(new THREE.Vector3(-9.5 * GAME_SCALE, 1.5 * GAME_SCALE, 0.5 * GAME_SCALE));
+      spawnEnemyCell(new THREE.Vector3(-9.4 * GAME_SCALE, -1.6 * GAME_SCALE, -1.2 * GAME_SCALE));
+    }
+    let spawned = game.enemies.length;
+    let guard = 0;
+    while (spawned < diffCfg.initial && guard < 300) {
+      guard++;
+      const localPt = new THREE.Vector3((Math.random()-0.5)*18, (Math.random()-0.5)*13, (Math.random()-0.5)*16);
+      if (!isOutsideSinusoid(localPt, 3.8)) continue;
+      spawnEnemyCell(localPt.multiplyScalar(GAME_SCALE));
+      spawned++;
+    }
+
+    // Přepneme do pohledu první osoby (T-lymfocyt uvnitř zvětšené dřeně)
+    document.body.classList.remove('mob-left-open', 'mob-right-open');
+    document.body.classList.add('game-active');
+    document.getElementById('labels-layer').style.display = 'none';
+    setMode('walk');
+    walk.pos.set(0.5 * GAME_SCALE, 0.8 * GAME_SCALE, 13.5 * GAME_SCALE);
+    walk.yaw = 0.06;
+    walk.pitch = -0.04;
+
+    walk.speedIdx = 2;
+    walk.speedMult = walk.speedSteps[walk.speedIdx];
+    document.getElementById('controls-hint').innerHTML =
+      '<span><span class="kbd">← → ↑ ↓</span> Řízení směru</span>'
+      + '<span><span class="kbd">R / F</span> Rychlost <strong id="hint-speed" style="color:#38bdf8;">' + walk.speedMult.toFixed(1) + '×</strong></span>'
+      + '<span><span class="kbd">X</span> Stop</span>'
+      + '<span><span class="kbd">C</span> Chemo</span>'
+      + '<span><span class="kbd">Klik</span> / <span class="kbd">Mezerník</span> Perforin &amp; Granzym B</span>';
+    updateSpeedUI();
+    updateTouchUI();
+
+    updateGameHUD();
+    showGameToast('Mise spuštěna! Likvidujte nemocné buňky, chraňte zdravou dřeň!', 'good');
+  }
+
+  function endGame(outcome) {
+    game.over = true;
+    const modal = document.getElementById('modal-game-over');
+    const titleEl = document.getElementById('go-title');
+    const descEl = document.getElementById('go-desc');
+
+    if (outcome === 'win') {
+      playSound('win');
+      titleEl.textContent = '🎉 Kompletní remise (MRD negativní)!';
+      titleEl.style.color = '#34d399';
+      descEl.textContent = 'Skvělý GvL efekt! Váš cytotoxický T-lymfocyt vyčistil kostní dřeň od všech patologických buněk a zachoval funkční krvetvorbu bez těžké GvHD.';
+    } else if (outcome === 'chemo_aplasia') {
+      playSound('gvhd');
+      titleEl.textContent = '💉 Prohra: Fatální dřeňová aplazie (myelotoxicita)';
+      titleEl.style.color = '#f43f5e';
+      descEl.textContent = 'Chemoterapie zasáhla příliš poškozenou kostní dřeň a vyčerpala zbytek zdravé krvetvorby. V praxi je nutná opatrná indikace cytostatik nebo záchranná transplantace (HSCT).';
+    } else if (outcome === 'gvhd') {
+      playSound('gvhd');
+      titleEl.textContent = '⚠️ Prohra: Těžká GvHD / Iatrogenní aplazie';
+      titleEl.style.color = '#f43f5e';
+      descEl.textContent = 'Zničili jste příliš mnoho zdravých buněk kostní dřeně (HSC, osteoblastů či normální krvetvorby). V klinické praxi to odpovídá těžké reakci štěpu proti hostiteli nebo „on-target, off-tumor“ toxicitě.';
+    } else {
+      playSound('gvhd');
+      titleEl.textContent = '🦠 Prohra: Progrese / Relaps choroby';
+      titleEl.style.color = '#f43f5e';
+      descEl.textContent = 'Nádorový klon se množil rychleji, než jej T-lymfocyt dokázal eliminovat, a zcela přerostl kostní dřeň.';
+    }
+
+    document.getElementById('go-score').textContent = game.score;
+    document.getElementById('go-kills').textContent = game.kills;
+    document.getElementById('go-healthy-hits').textContent = `${game.healthyHits} / ${game.maxHealthyHits}`;
+    modal.classList.add('open');
+  }
+
+  function exitGameToAtlas() {
+    game.active = false;
+    game.over = false;
+    marrowRoot.scale.setScalar(1.0);
+    scene.fog.density = 0.014;
+    nicheLight1.position.set(-10, 2, -2); nicheLight1.distance = 28;
+    nicheLight2.position.set(4, 0, 2); nicheLight2.distance = 32;
+    camera.fov = 50; camera.updateProjectionMatrix();
+    clearGameEntities();
+    document.body.classList.remove('game-active');
+    document.getElementById('modal-game-over').classList.remove('open');
+    document.getElementById('modal-game-start').classList.remove('open');
+    document.getElementById('tcr-scanner').style.display = 'none';
+    document.getElementById('labels-layer').style.display = state.showLabels ? 'block' : 'none';
+    setMode('orbit');
+    goToPreset('overview');
+    updateTouchUI();
+    setPhase('healthy');
+  }
+
+  // Vizuální efekt Perforin / Granzym B paprsku a buněčné exploze
+  function spawnBeam(targetPoint, colorHex = 0x2dd4bf) {
+    const start = camera.position.clone().add(new THREE.Vector3(0, -0.35, 0));
+    const geom = new THREE.BufferGeometry().setFromPoints([start, targetPoint]);
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+    const line = new THREE.Line(geom, mat);
+    game.group.add(line);
+    game.beams.push({ line, life: 0.22 });
+  }
+
+  function spawnExplosion(pos, colorHex = 0xf43f5e) {
+    const particles = [];
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+    const geom = new THREE.SphereGeometry(0.14, 6, 6);
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(geom, mat.clone());
+      m.position.copy(pos);
+      game.group.add(m);
+      particles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random()-0.5)*7, (Math.random()-0.5)*7, (Math.random()-0.5)*7)
+      });
+    }
+    game.explosions.push({ particles, life: 0.55 });
+  }
+
+  // Hromadná chemoterapie (cytostatický bolus) – zničí většinu dělících se nemocných buněk, ale poškodí i zdravou dřeň
+  function triggerChemotherapy() {
+    if (!game.active || game.over) return;
+    if (game.chemoCharges <= 0) { showGameToast('Žádné další dávky chemoterapie nejsou k dispozici.', 'warn'); return; }
+    if (game.chemoCooldown > 0) { showGameToast(`Chemoterapie se připravuje (${Math.ceil(game.chemoCooldown)} s)`, 'warn'); return; }
+
+    game.chemoCharges--;
+    game.chemoCooldown = 10.0;
+    playSound('chemo');
+    flashScreen('chemo');
+
+    // 3D expandující chemoterapeutická vlna středem dřeně
+    const waveMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.0, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.45, wireframe: true })
+    );
+    waveMesh.position.set(0, 0, 0);
+    game.group.add(waveMesh);
+    game.chemoWaves.push({ mesh: waveMesh, life: 0.85, maxLife: 0.85 });
+
+    // 1) Hromadná likvidace ~70 % dělících se nemocných buněk (klidové LSC v nice přežívají!)
+    const proliferating = game.enemies.filter(e => e.alive && e.type !== 'lsc');
+    const lscAlive = game.enemies.filter(e => e.alive && e.type === 'lsc').length;
+    for (let i = proliferating.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [proliferating[i], proliferating[j]] = [proliferating[j], proliferating[i]];
+    }
+    const toKillCount = proliferating.length > 0 ? Math.max(1, Math.round(proliferating.length * 0.7)) : 0;
+    let killedEnemies = 0;
+    for (let i = 0; i < toKillCount; i++) {
+      const e = proliferating[i];
+      e.alive = false;
+      e.group.visible = false;
+      killedEnemies++;
+      game.kills++;
+      game.score += 50;
+      spawnExplosion(e.group.position, 0xc084fc);
+    }
+
+    // 2) Vedlejší poškození části zdravé hematopoézy (myelotoxicita)
+    const aliveHealthy = animatedCells.filter(c => !c.killedInGame && c.category === 'hematopoietic' && c.group.visible);
+    for (let i = aliveHealthy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [aliveHealthy[i], aliveHealthy[j]] = [aliveHealthy[j], aliveHealthy[i]];
+    }
+    const healthyVisKills = Math.min(aliveHealthy.length, Math.max(2, Math.round(aliveHealthy.length * 0.28)));
+    const tmpWp = new THREE.Vector3();
+    for (let i = 0; i < healthyVisKills; i++) {
+      aliveHealthy[i].killedInGame = true;
+      aliveHealthy[i].group.getWorldPosition(tmpWp);
+      spawnExplosion(tmpWp, 0x34d399);
+    }
+
+    const healthCost = (game.difficulty === 'easy') ? 2 : 1;
+    game.healthyHits = Math.min(game.maxHealthyHits, game.healthyHits + healthCost);
+    game.score = Math.max(0, game.score - 100);
+
+    updateGameHUD();
+    const lscNote = lscAlive > 0 ? ` · ${lscAlive}× LSC v nice přežila (MRD)!` : '';
+    showGameToast(`💉 Chemoterapie: −${killedEnemies} nemocných, poškozena zdravá dřeň${lscNote}`, 'warn');
+
+    if (game.healthyHits >= game.maxHealthyHits) {
+      endGame('chemo_aplasia');
+    } else if (game.enemies.filter(e => e.alive).length === 0) {
+      endGame('win');
+    }
+  }
+
+  // Výstřel T-lymfocytu (buď na pozici kurzoru při kliku, nebo na střed zaměřovače při Mezerníku)
+  function fireCytotoxicPulse(ndcX, ndcY) {
+    if (!game.active || game.over) return;
+    playSound('shoot');
+    mouseNDC.set(ndcX, ndcY);
+    raycaster.setFromCamera(mouseNDC, camera);
+
+    // 1) Kontrola zásahu nemocných buněk
+    const enemyHits = raycaster.intersectObjects(game.enemyMeshes, false).filter(h => h.object.userData.gameEnemy && h.object.userData.gameEnemy.alive);
+    // 2) Kontrola zásahu zdravých buněk (mimo kost, sinusoid a fibrózu)
+    const healthyHits = raycaster.intersectObjects(clickableObjects, false).filter(h => {
+      const t = h.object.userData.cellType;
+      if (!t || t === 'bone' || t === 'sinusoid' || t === 'fibrosis' || t === 'erythrocyte') return false;
+      return isObjectHierarchyVisible(h.object);
+    });
+
+    const firstEnemy = enemyHits[0];
+    const firstHealthy = healthyHits[0];
+
+    if (firstEnemy && (!firstHealthy || firstEnemy.distance <= firstHealthy.distance + 0.6)) {
+      const enemy = firstEnemy.object.userData.gameEnemy;
+      enemy.alive = false;
+      enemy.group.visible = false;
+      game.kills++;
+      game.score += (enemy.type === 'lsc') ? 250 : 100;
+      playSound('kill');
+      spawnBeam(firstEnemy.point, 0x2dd4bf);
+      spawnExplosion(enemy.group.position, enemy.type === 'lsc' ? 0xff2e93 : 0xf43f5e);
+      flashScreen('gvl');
+      showGameToast(enemy.type === 'lsc' ? '+250 GvL! Eliminována rezistentní LSC!' : '+100 GvL zásah!', 'good');
+      updateGameHUD();
+
+      if (game.enemies.filter(e => e.alive).length === 0) {
+        endGame('win');
+      }
+    } else if (firstHealthy) {
+      const rootG = firstHealthy.object.userData.rootGroup;
+      const cellEntry = animatedCells.find(c => c.group === rootG);
+      if (cellEntry) cellEntry.killedInGame = true;
+      game.healthyHits++;
+      game.score = Math.max(0, game.score - 150);
+      playSound('gvhd');
+      spawnBeam(firstHealthy.point, 0xf43f5e);
+      spawnExplosion(firstHealthy.point, 0x34d399);
+      flashScreen('gvhd');
+      const cellName = (CELL_INFO[firstHealthy.object.userData.cellType] || {}).name || 'Zdravá buňka';
+      showGameToast(`POZOR GvHD! Zasažena zdravá: ${cellName.split(' (')[0]} (−150 b.)`, 'bad');
+      updateGameHUD();
+
+      if (game.healthyHits >= game.maxHealthyHits) {
+        endGame('gvhd');
+      }
+    } else {
+      // Výstřel do prázdna
+      const missPt = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 18);
+      spawnBeam(missPt, 0x38bdf8);
+    }
+  }
+
+  // Živý TCR skener nad zaměřovačem / kurzorem
+  let hoverNDC = { x: 0, y: 0 };
+  function updateTCRScanner() {
+    const scanner = document.getElementById('tcr-scanner');
+    const ring = document.getElementById('xhair-ring');
+    if (!game.active || game.over) { scanner.style.display = 'none'; return; }
+
+    mouseNDC.set(0, 0);
+    raycaster.setFromCamera(mouseNDC, camera);
+    const eHit = raycaster.intersectObjects(game.enemyMeshes, false).find(h => h.object.userData.gameEnemy && h.object.userData.gameEnemy.alive);
+    const hHit = raycaster.intersectObjects(clickableObjects, false).find(h => {
+      const t = h.object.userData.cellType;
+      return t && t !== 'bone' && t !== 'sinusoid' && t !== 'fibrosis' && t !== 'erythrocyte' && isObjectHierarchyVisible(h.object);
+    });
+
+    if (eHit && (!hHit || eHit.distance <= hHit.distance + 0.6)) {
+      const t = eHit.object.userData.gameEnemy.type;
+      const info = CELL_INFO[t];
+      ring.className = 'xhair-ring lock-enemy';
+      scanner.className = 'enemy';
+      scanner.textContent = (game.difficulty === 'hard')
+        ? `TCR: ${info.markers}`
+        : `🎯 CÍL (GvL): ${info.name.split(' (')[0]}`;
+      scanner.style.display = 'block';
+    } else if (hHit) {
+      const info = CELL_INFO[hHit.object.userData.cellType];
+      ring.className = 'xhair-ring lock-healthy';
+      scanner.className = 'healthy';
+      scanner.textContent = (game.difficulty === 'hard')
+        ? `TCR: ${info.markers}`
+        : `🛡 ZDRAVÁ (NEÚTOČIT): ${info.name.split(' (')[0]}`;
+      scanner.style.display = 'block';
+    } else {
+      ring.className = 'xhair-ring';
+      scanner.style.display = 'none';
+    }
+  }
+
+  /* =========================================================================
+     9. KAMERY (ORBIT + ZOOM, PROCHÁZKA DŘENÍ, PRŮLET)
+     ========================================================================= */
+  const orbit = {
+    target: new THREE.Vector3(-1.5, 0.5, 0), radius: 29, theta: 0.52, phi: 1.28,
+    goalTarget: new THREE.Vector3(-1.5, 0.5, 0), goalRadius: 29, goalTheta: 0.52, goalPhi: 1.28
+  };
+  const walk = { pos: new THREE.Vector3(-3.5, 0.6, 13), yaw: 0.15, pitch: -0.04, keys: {}, speedSteps: [-0.6, 0.0, 0.5, 1.0, 1.5, 2.0, 2.6], speedIdx: 1, speedMult: 0.0 };
+  function updateSpeedUI() {
+    const label = walk.speedMult === 0 ? 'STOP' : (walk.speedMult < 0 ? '−' + Math.abs(walk.speedMult).toFixed(1) + '×' : walk.speedMult.toFixed(1) + '×');
+    const color = walk.speedMult === 0 ? '#94a3b8' : (walk.speedMult < 0 ? '#fbbf24' : '#38bdf8');
+    const hudEl = document.getElementById('ghud-speed');
+    if (hudEl) { hudEl.textContent = label; hudEl.style.color = color; }
+    const hintEl = document.getElementById('hint-speed');
+    if (hintEl) { hintEl.textContent = label; hintEl.style.color = color; }
+    const tStopEl = document.getElementById('t-speed-stop');
+    if (tStopEl) { tStopEl.textContent = label; tStopEl.style.color = color; }
+  }
+  function adjustWalkSpeed(delta) {
+    walk.speedIdx = Math.max(0, Math.min(walk.speedSteps.length - 1, walk.speedIdx + delta));
+    walk.speedMult = walk.speedSteps[walk.speedIdx];
+    updateSpeedUI();
+  }
+
+  function updateOrbitCamera(instant = false) {
+    const lerp = instant ? 1 : 0.1;
+    orbit.target.lerp(orbit.goalTarget, lerp);
+    orbit.radius += (orbit.goalRadius - orbit.radius) * lerp;
+    orbit.theta += (orbit.goalTheta - orbit.theta) * lerp;
+    orbit.phi += (orbit.goalPhi - orbit.phi) * lerp;
+    const sinPhi = Math.sin(orbit.phi);
+    camera.position.set(
+      orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+      orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+      orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+    );
+    camera.lookAt(orbit.target);
+  }
+  updateOrbitCamera(true);
+
+  const CAMERA_PRESETS = {
+    overview:       { target: [-1.5, 0.5, 0],     radius: 29,  theta: 0.52,  phi: 1.28 },
+    endosteal:      { target: [-10.5, 1.2, 0.3],  radius: 10,  theta: 1.25,  phi: 1.42 },
+    perivascular:   { target: [1.5, 0.4, 0.5],    radius: 12,  theta: -0.65, phi: 1.32 },
+    sinusoid:       { target: [4.2, 1.4, 4.5],    radius: 7.5, theta: -2.85, phi: 1.48 },
+    megakaryocyte:  { target: [0.5, 1.3, -1.8],   radius: 8.5, theta: -0.35, phi: 1.28 },
+    erythroblastic: { target: [-4.2, -4.4, 3.8],  radius: 7.5, theta: 0.45,  phi: 1.25 }
+  };
+
+  function goToPreset(name) {
+    const p = CAMERA_PRESETS[name];
+    if (!p) return;
+    stopTour();
+    if (state.mode === 'walk') setMode('orbit');
+    orbit.goalTarget.set(p.target[0], p.target[1], p.target[2]);
+    orbit.goalRadius = p.radius; orbit.goalTheta = p.theta; orbit.goalPhi = p.phi;
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  }
+
+  const tourCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(6.5,-5.0,-15.0), new THREE.Vector3(4.0,-0.5,-3.5),
+    new THREE.Vector3(-0.8,1.5,3.2), new THREE.Vector3(-4.8,-2.5,5.2),
+    new THREE.Vector3(-7.8,1.8,2.2), new THREE.Vector3(-6.2,5.5,-5.5),
+    new THREE.Vector3(8.5,5.5,14.5)
+  ], true);
+
+  function stopTour() { state.tourActive = false; document.getElementById('btn-tour').classList.remove('active'); }
+
+  function setMode(newMode) {
+    stopTour();
+    state.mode = newMode;
+    const isWalk = newMode === 'walk';
+    document.getElementById('btn-mode-orbit').classList.toggle('active', !isWalk);
+    document.getElementById('btn-mode-walk').classList.toggle('walk-active', isWalk);
+    container.classList.toggle('walk-mode', isWalk);
+
+    if (!game.active) {
+      const hint = document.getElementById('controls-hint');
+      if (isWalk) {
+        walk.pos.copy(camera.position);
+        const lookDir = new THREE.Vector3(); camera.getWorldDirection(lookDir);
+        walk.yaw = Math.atan2(-lookDir.x, -lookDir.z);
+        walk.pitch = Math.asin(Math.max(-0.95, Math.min(0.95, lookDir.y)));
+        if (walk.pos.length() > 20) { walk.pos.set(0.5, 0.8, 12.5); walk.yaw = 0.08; walk.pitch = -0.05; }
+        walk.speedIdx = 1;
+        walk.speedMult = 0.0;
+        hint.innerHTML = '<span><span class="kbd">← → ↑ ↓</span> Řízení směru</span>'
+          + '<span><span class="kbd">R / F</span> Rychlost <strong id="hint-speed" style="color:#94a3b8;">STOP</strong></span>'
+          + '<span><span class="kbd">X</span> Stop</span>'
+          + '<span><span class="kbd">A D</span> / <span class="kbd">Q E</span> Úkrok/Výška</span>'
+          + '<span><span class="kbd">Tažení myší</span> Rozhlížení</span>';
+        updateSpeedUI();
+      } else {
+        const lookDir = new THREE.Vector3(); camera.getWorldDirection(lookDir);
+        orbit.goalTarget.copy(camera.position).addScaledVector(lookDir, 10);
+        orbit.target.copy(orbit.goalTarget); orbit.goalRadius = 12; orbit.radius = 12;
+        hint.innerHTML = '<span><span class="kbd">Tažení</span> Otáčet</span>'
+          + '<span><span class="kbd">Kolečko</span> Zoom</span>'
+          + '<span><span class="kbd">Shift+Tažení</span> Posun</span>'
+          + '<span><span class="kbd">Klik</span> Detail buňky</span>';
+      }
+    }
+    updateTouchUI();
+  }
+
+  /* =========================================================================
+     10. VSTUPY (MYŠ, TRACKPAD, DOTYK / MULTI-TOUCH, KLÁVESNICE, RAYCASTING)
+     ========================================================================= */
+  const activePointers = new Map();
+  let dragButton = 0, didDragMove = false, hadMultiTouch = false;
+  let pointerDownPos = { x: 0, y: 0 }, lastPointer = { x: 0, y: 0 };
+  let lastPinchDist = 0, lastPinchMid = { x: 0, y: 0 };
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      dragButton = e.button; didDragMove = false; hadMultiTouch = false;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointer = { x: e.clientX, y: e.clientY };
+      container.classList.add('dragging');
+    } else if (activePointers.size === 2) {
+      hadMultiTouch = true; didDragMove = true; stopTour();
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+      const dDist = dist - lastPinchDist;
+      const mdx = mid.x - lastPinchMid.x, mdy = mid.y - lastPinchMid.y;
+      lastPinchDist = dist; lastPinchMid = mid;
+
+      if (state.mode === 'orbit' && !game.active) {
+        const zoomFactor = 1 - dDist * 0.0055;
+        orbit.goalRadius = Math.max(4.5, Math.min(44, orbit.goalRadius * zoomFactor));
+        const panSpeed = orbit.radius * 0.0016;
+        const right = new THREE.Vector3(), up = new THREE.Vector3();
+        camera.matrix.extractBasis(right, up, new THREE.Vector3());
+        orbit.goalTarget.addScaledVector(right, -mdx * panSpeed);
+        orbit.goalTarget.addScaledVector(up, mdy * panSpeed);
+      } else {
+        const fwd = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
+        walk.pos.addScaledVector(fwd, dDist * 0.04);
+      }
+      return;
+    }
+
+    if (activePointers.size === 1 && !hadMultiTouch) {
+      const dx = e.clientX - lastPointer.x, dy = e.clientY - lastPointer.y;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) { didDragMove = true; stopTour(); }
+
+      if (state.mode === 'orbit' && !game.active) {
+        if (dragButton === 2 || e.shiftKey) {
+          const panSpeed = orbit.radius * 0.0014;
+          const right = new THREE.Vector3(), up = new THREE.Vector3();
+          camera.matrix.extractBasis(right, up, new THREE.Vector3());
+          orbit.goalTarget.addScaledVector(right, -dx * panSpeed);
+          orbit.goalTarget.addScaledVector(up, dy * panSpeed);
+        } else {
+          orbit.goalTheta -= dx * 0.0065;
+          orbit.goalPhi = Math.max(0.18, Math.min(Math.PI - 0.18, orbit.goalPhi - dy * 0.0065));
+        }
+      } else {
+        const lookSens = e.pointerType === 'touch' ? 0.0055 : 0.0042;
+        walk.yaw -= dx * lookSens;
+        walk.pitch = Math.max(-1.35, Math.min(1.35, walk.pitch - dy * lookSens));
+      }
+    }
+  });
+
+  function handlePointerEnd(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      const remaining = Array.from(activePointers.values())[0];
+      lastPointer = { x: remaining.x, y: remaining.y };
+    } else if (activePointers.size === 0) {
+      container.classList.remove('dragging');
+      if (!didDragMove && !hadMultiTouch && e.target === renderer.domElement) {
+        if (game.active && !game.over) {
+          const nx = (e.clientX / window.innerWidth) * 2 - 1;
+          const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+          fireCytotoxicPulse(nx, ny);
+        } else {
+          handlePick(e.clientX, e.clientY);
+        }
+      }
+      hadMultiTouch = false;
+    }
+  }
+  window.addEventListener('pointerup', handlePointerEnd);
+  window.addEventListener('pointercancel', handlePointerEnd);
+
+  renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+  renderer.domElement.addEventListener('wheel', e => {
+    e.preventDefault(); stopTour();
+    if (state.mode === 'orbit' && !game.active) {
+      const zoomFactor = 1 + Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 80) * 0.0022;
+      orbit.goalRadius = Math.max(3.2, Math.min(58, orbit.goalRadius * zoomFactor));
+    } else {
+      const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+      walk.pos.addScaledVector(dir, -Math.sign(e.deltaY) * 0.9);
+    }
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    walk.keys[e.code] = true;
+    const inFirstPerson = game.active || state.mode === 'walk';
+    if (inFirstPerson) {
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyR' || e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' || e.code === 'BracketRight') {
+        e.preventDefault(); adjustWalkSpeed(1); return;
+      }
+      if (e.code === 'KeyF' || e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract' || e.code === 'BracketLeft') {
+        e.preventDefault(); adjustWalkSpeed(-1); return;
+      }
+      if (e.code === 'KeyX') {
+        e.preventDefault(); walk.speedIdx = 1; walk.speedMult = 0.0; updateSpeedUI(); return;
+      }
+    }
+    if (game.active) {
+      if (e.code === 'Space' && !game.over) { e.preventDefault(); fireCytotoxicPulse(0, 0); }
+      else if (e.code === 'KeyC' && !game.over) { e.preventDefault(); triggerChemotherapy(); }
+      else if (e.code === 'Escape') exitGameToAtlas();
+      return;
+    }
+    if (e.code === 'KeyH') document.body.classList.toggle('ui-hidden');
+    else if (e.code === 'KeyV') setMode(state.mode === 'walk' ? 'orbit' : 'walk');
+    else if (e.code === 'Space' && state.mode === 'orbit') { e.preventDefault(); togglePause(); }
+  });
+  window.addEventListener('keyup', e => { walk.keys[e.code] = false; });
+
+  const raycaster = new THREE.Raycaster();
+  const mouseNDC = new THREE.Vector2();
+  function isObjectHierarchyVisible(obj) {
+    let cur = obj;
+    while (cur) {
+      if (cur.visible === false || cur.scale.x < 0.05) return false;
+      cur = cur.parent;
+    }
+    return true;
+  }
+
+  function handlePick(clientX, clientY) {
+    mouseNDC.x = (clientX / window.innerWidth) * 2 - 1;
+    mouseNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    const hits = raycaster.intersectObjects(clickableObjects, false);
+    if (hits.length > 0) {
+      const hit = hits.find(h => isObjectHierarchyVisible(h.object));
+      if (hit && hit.object.userData.cellType) selectCellType(hit.object.userData.cellType);
+    }
+  }
+
+  function selectCellType(type) {
+    const info = CELL_INFO[type];
+    if (!info) return;
+    state.selectedType = type;
+    document.getElementById('insp-dot').style.background = info.color;
+    document.getElementById('insp-dot').style.color = info.color;
+    document.getElementById('insp-title').textContent = info.name;
+    document.getElementById('insp-sub').textContent = info.markers;
+    document.getElementById('insp-body').textContent = info.body;
+    document.getElementById('insp-hsct').innerHTML = `<strong>Klinický význam &amp; HSCT</strong>${info.hsct}`;
+    document.querySelectorAll('.legend-item').forEach(el => el.classList.toggle('selected', el.dataset.type === type));
+  }
+
+  /* =========================================================================
+     11. PŘEPÍNÁNÍ SCÉNÁŘŮ A OVLÁDACÍ PRVKY UI
+     ========================================================================= */
+  function setPhase(phase) {
+    state.phase = phase;
+    document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.phase === phase));
+    const desc = PHASE_DESCRIPTIONS[phase];
+    const banner = document.getElementById('phase-banner');
+    banner.classList.toggle('disease-mode', !!desc.isDisease);
+    document.getElementById('pb-title').textContent = desc.title;
+    document.getElementById('pb-text').textContent = desc.text;
+    document.getElementById('pb-chips').innerHTML = desc.chips.map(c => `<span class="pb-chip">${c}</span>`).join('');
+
+    const isPMF = (phase === 'myelofibrosis');
+    fibrosisGroup.visible = isPMF && state.showEcm;
+    osteosclerosisGroup.visible = isPMF;
+    sinusoidGroup.scale.set(isPMF ? 1.12 : 1.0, 1.0, isPMF ? 1.12 : 1.0);
+    cxclMat.opacity = (phase === 'conditioning' || phase === 'homing') ? 0.92 : (phase === 'induction' ? 0.65 : 0.34);
+    cxclMat.color.setHex((phase === 'conditioning' || phase === 'homing') ? 0xfef08a : 0xfbbf24);
+    homingHSCs.forEach(h => { h.group.visible = (phase === 'homing' || phase === 'engraftment'); });
+
+    if (phase === 'aml') selectCellType('aml_blast');
+    else if (phase === 'induction') selectCellType('apoptotic_blast');
+    else if (phase === 'pv') selectCellType('erythroblast');
+    else if (phase === 'myelofibrosis') selectCellType('fibrosis');
+    else if (phase === 'homing' || phase === 'healthy') selectCellType('hsc');
+    else if (phase === 'conditioning') selectCellType('msc');
+  }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    const btn = document.getElementById('btn-pause');
+    btn.textContent = state.paused ? '▶ Spustit' : '⏸ Pozastavit';
+    btn.classList.toggle('active', state.paused);
+  }
+
+  const tabHsct = document.getElementById('tab-hsct'), tabDiseases = document.getElementById('tab-diseases');
+  const listHsct = document.getElementById('list-hsct'), listDiseases = document.getElementById('list-diseases');
+  tabHsct.addEventListener('click', () => { tabHsct.classList.add('active'); tabDiseases.classList.remove('active'); listHsct.style.display = 'flex'; listDiseases.style.display = 'none'; });
+  tabDiseases.addEventListener('click', () => { tabDiseases.classList.add('active'); tabHsct.classList.remove('active'); listDiseases.style.display = 'flex'; listHsct.style.display = 'none'; });
+
+  const legendList = document.getElementById('legend-list');
+  Object.keys(CELL_INFO).forEach(type => {
+    const info = CELL_INFO[type];
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (type === 'hsc' ? ' selected' : '');
+    item.dataset.type = type;
+    item.innerHTML = `<span class="legend-swatch" style="background:${info.color};"></span><span>${info.name.split(' (')[0]}</span><span class="legend-meta">${info.short}</span>`;
+    item.addEventListener('click', () => selectCellType(type));
+    legendList.appendChild(item);
+  });
+
+  function updateTouchUI() {
+    const showTouch = (isTouchDevice || window.innerWidth <= 860) && (state.mode === 'walk' || game.active);
+    document.body.classList.toggle('touch-ui-active', showTouch);
+    if (!showTouch) { joyInput.x = 0; joyInput.y = 0; }
+  }
+
+  const btnMobLeft = document.getElementById('btn-mob-left');
+  const btnMobRight = document.getElementById('btn-mob-right');
+  function syncDrawerBtns() {
+    if (btnMobLeft) btnMobLeft.classList.toggle('active', document.body.classList.contains('mob-left-open'));
+    if (btnMobRight) btnMobRight.classList.toggle('active', document.body.classList.contains('mob-right-open'));
+  }
+  if (btnMobLeft) btnMobLeft.addEventListener('click', () => {
+    const willOpen = !document.body.classList.contains('mob-left-open');
+    document.body.classList.toggle('mob-left-open', willOpen);
+    if (willOpen) document.body.classList.remove('mob-right-open');
+    syncDrawerBtns();
+  });
+  if (btnMobRight) btnMobRight.addEventListener('click', () => {
+    const willOpen = !document.body.classList.contains('mob-right-open');
+    document.body.classList.toggle('mob-right-open', willOpen);
+    if (willOpen) document.body.classList.remove('mob-left-open');
+    syncDrawerBtns();
+  });
+
+  // Virtuální joystick pro mobilní řízení směru
+  const joyZone = document.getElementById('joy-zone');
+  const joyKnob = document.getElementById('joy-knob');
+  let joyPointerId = null;
+  let joyCenter = { x: 0, y: 0 };
+  const joyMaxR = 40;
+
+  function resetJoystick() {
+    joyPointerId = null; joyInput.x = 0; joyInput.y = 0;
+    if (joyKnob) joyKnob.style.transform = 'translate(-50%, -50%)';
+  }
+  function updateJoystick(clientX, clientY) {
+    const dx = clientX - joyCenter.x, dy = clientY - joyCenter.y;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, joyMaxR);
+    const angle = Math.atan2(dy, dx);
+    const kx = Math.cos(angle) * clamped, ky = Math.sin(angle) * clamped;
+    joyInput.x = Math.abs(kx / joyMaxR) < 0.08 ? 0 : kx / joyMaxR;
+    joyInput.y = Math.abs(ky / joyMaxR) < 0.08 ? 0 : ky / joyMaxR;
+    if (joyKnob) joyKnob.style.transform = `translate(calc(-50% + ${kx.toFixed(1)}px), calc(-50% + ${ky.toFixed(1)}px))`;
+  }
+  if (joyZone) {
+    joyZone.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      const r = joyZone.getBoundingClientRect();
+      joyCenter = { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', e => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation(); e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointerup', e => { if (e.pointerId === joyPointerId) resetJoystick(); });
+    joyZone.addEventListener('pointercancel', e => { if (e.pointerId === joyPointerId) resetJoystick(); });
+  }
+
+  const tSpdUp = document.getElementById('t-speed-up');
+  const tSpdDn = document.getElementById('t-speed-down');
+  const tSpdStop = document.getElementById('t-speed-stop');
+  const tFire = document.getElementById('t-fire');
+  const tChemo = document.getElementById('t-chemo');
+  if (tSpdUp) tSpdUp.addEventListener('pointerdown', e => { e.stopPropagation(); adjustWalkSpeed(+1); });
+  if (tSpdDn) tSpdDn.addEventListener('pointerdown', e => { e.stopPropagation(); adjustWalkSpeed(-1); });
+  if (tSpdStop) tSpdStop.addEventListener('pointerdown', e => { e.stopPropagation(); walk.speedIdx = 1; walk.speedMult = 0.0; updateSpeedUI(); });
+  if (tFire) tFire.addEventListener('pointerdown', e => { e.stopPropagation(); if (game.active && !game.over) fireCytotoxicPulse(0, 0); });
+  if (tChemo) tChemo.addEventListener('pointerdown', e => { e.stopPropagation(); if (game.active && !game.over) triggerChemotherapy(); });
+
+  document.querySelectorAll('.phase-btn').forEach(btn => btn.addEventListener('click', () => {
+    setPhase(btn.dataset.phase);
+    if (window.innerWidth <= 860) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
+  }));
+  document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
+    goToPreset(btn.dataset.view);
+    if (window.innerWidth <= 860) { document.body.classList.remove('mob-left-open'); syncDrawerBtns(); }
+  }));
+  document.getElementById('btn-mode-orbit').addEventListener('click', () => setMode('orbit'));
+  document.getElementById('btn-mode-walk').addEventListener('click', () => {
+    document.body.classList.remove('mob-left-open', 'mob-right-open'); syncDrawerBtns();
+    setMode('walk');
+  });
+  document.getElementById('btn-tour').addEventListener('click', () => {
+    state.tourActive = !state.tourActive;
+    document.getElementById('btn-tour').classList.toggle('active', state.tourActive);
+    if (state.tourActive) { state.paused = false; document.getElementById('btn-pause').textContent = '⏸ Pozastavit'; document.getElementById('btn-pause').classList.remove('active'); }
+  });
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-hide-ui').addEventListener('click', () => document.body.classList.toggle('ui-hidden'));
+
+  // Game Modal Buttons
+  document.getElementById('btn-open-game').addEventListener('click', () => {
+    stopTour();
+    document.getElementById('modal-game-start').classList.add('open');
+  });
+  document.getElementById('btn-cancel-game-modal').addEventListener('click', () => {
+    document.getElementById('modal-game-start').classList.remove('open');
+  });
+  document.querySelectorAll('#game-disease-choices .choice-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      game.disease = b.dataset.gdisease;
+      document.querySelectorAll('#game-disease-choices .choice-btn').forEach(x => x.classList.toggle('active', x === b));
+    });
+  });
+  document.querySelectorAll('#game-diff-choices .choice-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      game.difficulty = b.dataset.gdiff;
+      document.querySelectorAll('#game-diff-choices .choice-btn').forEach(x => x.classList.toggle('active', x === b));
+    });
+  });
+  document.getElementById('btn-start-mission').addEventListener('click', startGame);
+  document.getElementById('btn-exit-game').addEventListener('click', exitGameToAtlas);
+  document.getElementById('btn-go-atlas').addEventListener('click', exitGameToAtlas);
+  document.getElementById('btn-go-replay').addEventListener('click', startGame);
+  document.getElementById('btn-game-mute').addEventListener('click', () => {
+    game.muted = !game.muted;
+    document.getElementById('btn-game-mute').textContent = game.muted ? '🔇' : '🔊';
+  });
+  document.getElementById('btn-speed-down').addEventListener('click', e => { e.stopPropagation(); adjustWalkSpeed(-1); });
+  document.getElementById('btn-speed-up').addEventListener('click', e => { e.stopPropagation(); adjustWalkSpeed(1); });
+  document.getElementById('btn-game-chemo').addEventListener('click', e => { e.stopPropagation(); triggerChemotherapy(); });
+
+  document.getElementById('chk-labels').addEventListener('change', e => {
+    state.showLabels = e.target.checked;
+    if (!game.active) document.getElementById('labels-layer').style.display = state.showLabels ? 'block' : 'none';
+  });
+  document.getElementById('chk-sinusoid-xray').addEventListener('change', e => {
+    state.sinusoidXray = e.target.checked;
+    sinusoidWallMat.opacity = state.sinusoidXray ? 0.28 : 0.82;
+    arterioleMat.opacity = state.sinusoidXray ? 0.38 : 0.85;
+  });
+  document.getElementById('chk-cxcl12').addEventListener('change', e => { state.showCxcl12 = e.target.checked; cxcl12Group.visible = state.showCxcl12; });
+  document.getElementById('chk-ecm').addEventListener('change', e => {
+    state.showEcm = e.target.checked;
+    ecmGroup.visible = state.showEcm;
+    fibrosisGroup.visible = (state.phase === 'myelofibrosis' || (game.active && game.disease === 'myelofibrosis')) && state.showEcm;
+  });
+
+  /* =========================================================================
+     12. 3D PLOVOUCÍ POPISKY
+     ========================================================================= */
+  const labelsLayer = document.getElementById('labels-layer');
+  const labelElements = labelAnchors.map(anchor => {
+    const el = document.createElement('div');
+    el.className = 'label-3d' + (anchor.isPathologyLabel ? ' pathology' : '');
+    el.textContent = anchor.text;
+    el.addEventListener('click', () => selectCellType(anchor.type));
+    labelsLayer.appendChild(el);
+    return { anchor, el };
+  });
+
+  const tmpProj = new THREE.Vector3();
+  function updateLabels() {
+    if (!state.showLabels || game.active) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    labelElements.forEach(({ anchor, el }) => {
+      if (!isObjectHierarchyVisible(anchor.obj)) { el.style.display = 'none'; return; }
+      anchor.obj.getWorldPosition(tmpProj); tmpProj.y += 1.15; tmpProj.project(camera);
+      if (tmpProj.z > 1 || tmpProj.z < -1) { el.style.display = 'none'; return; }
+      el.style.display = 'block';
+      el.style.left = `${(tmpProj.x * 0.5 + 0.5) * w}px`;
+      el.style.top = `${(-tmpProj.y * 0.5 + 0.5) * h}px`;
+    });
+  }
+
+  /* =========================================================================
+     13. HLAVNÍ ANIMAČNÍ SMYČKA
+     ========================================================================= */
+  const clock = new THREE.Clock();
+  let simTime = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (!state.paused) simTime += dt;
+
+    // 1) Kamera
+    if (state.tourActive && !game.active) {
+      if (!state.paused) state.tourTime = (state.tourTime + dt * 0.032) % 1;
+      camera.position.lerp(tourCurve.getPointAt(state.tourTime), 0.08);
+      camera.lookAt(tourCurve.getPointAt((state.tourTime + 0.05) % 1));
+    } else if (state.mode === 'orbit' && !game.active) {
+      updateOrbitCamera(false);
+    } else {
+      const turnSpeed = 1.75;
+      if (walk.keys['ArrowLeft'])  walk.yaw += turnSpeed * dt;
+      if (walk.keys['ArrowRight']) walk.yaw -= turnSpeed * dt;
+      if (walk.keys['ArrowUp'])    walk.pitch = Math.min(1.35, walk.pitch + turnSpeed * 0.85 * dt);
+      if (walk.keys['ArrowDown'])  walk.pitch = Math.max(-1.35, walk.pitch - turnSpeed * 0.85 * dt);
+      if (joyInput.x !== 0) walk.yaw -= joyInput.x * turnSpeed * 1.15 * dt;
+      if (joyInput.y !== 0) walk.pitch = Math.max(-1.35, Math.min(1.35, walk.pitch - joyInput.y * turnSpeed * 0.95 * dt));
+      const inVessel = isInBloodVessel(walk.pos);
+      const envMult = game.active ? (inVessel ? 2.55 : 0.65) : (inVessel ? 1.85 : 0.85);
+      const targetFov = (inVessel && (Math.abs(walk.speedMult) > 0 || walk.keys['KeyW'])) ? 62 : 50;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+        camera.updateProjectionMatrix();
+      }
+      if (game.active && inVessel !== game.inVessel) {
+        game.inVessel = inVessel;
+        const zoneEl = document.getElementById('ghud-zone');
+        if (zoneEl) {
+          zoneEl.className = 'zone-pill ' + (inVessel ? 'in-vessel' : 'in-marrow');
+          zoneEl.textContent = inVessel ? '🩸 V cévě · Rychlý přesun (2.5×)' : '🦴 Parenchym dřeně · Pomalý pohyb';
+        }
+      }
+      const sprint = (walk.keys['ShiftLeft'] || walk.keys['ShiftRight']) ? 1.75 : 1.0;
+      const baseSpeed = (game.active ? 9.5 : 6.4) * envMult;
+      const forward = new THREE.Vector3(-Math.sin(walk.yaw)*Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw)*Math.cos(walk.pitch)).normalize();
+      const right = new THREE.Vector3(Math.cos(walk.yaw), 0, -Math.sin(walk.yaw)).normalize();
+      if (walk.speedMult !== 0) walk.pos.addScaledVector(forward, baseSpeed * walk.speedMult * sprint * dt);
+      const manualSpeed = baseSpeed * Math.max(0.8, Math.abs(walk.speedMult)) * sprint;
+      if (walk.keys['KeyW']) walk.pos.addScaledVector(forward, manualSpeed * dt);
+      if (walk.keys['KeyS']) walk.pos.addScaledVector(forward, -manualSpeed * dt);
+      if (walk.keys['KeyD']) walk.pos.addScaledVector(right, manualSpeed * dt);
+      if (walk.keys['KeyA']) walk.pos.addScaledVector(right, -manualSpeed * dt);
+      if (walk.keys['KeyE'] || (!game.active && walk.keys['Space'])) walk.pos.y += manualSpeed * 0.75 * dt;
+      if (walk.keys['KeyQ'] || (!game.active && walk.keys['KeyC'])) walk.pos.y -= manualSpeed * 0.75 * dt;
+      const wScale = game.active ? GAME_SCALE : 1.0;
+      walk.pos.clamp(new THREE.Vector3(-21 * wScale, -13 * wScale, -21 * wScale), new THREE.Vector3(21 * wScale, 15 * wScale, 21 * wScale));
+      camera.position.copy(walk.pos);
+      camera.lookAt(walk.pos.clone().add(forward));
+    }
+
+    // 2) Viditelnost a animace buněk atlasu
+    const ph = state.phase;
+    animatedCells.forEach((c, idx) => {
+      let targetScale = 0.01;
+      if (c.killedInGame) {
+        targetScale = 0.01;
+      } else if (c.category === 'stromal') {
+        targetScale = 1.0;
+      } else if (c.category === 'adipocyte') {
+        if (ph === 'aml' || ph === 'pv') targetScale = 0.01;
+        else if (ph === 'conditioning' || ph === 'homing' || ph === 'induction') targetScale = 1.24;
+        else if (ph === 'myelofibrosis') targetScale = 0.45;
+        else targetScale = 1.0;
+      } else if (c.category === 'hematopoietic') {
+        if (ph === 'healthy') targetScale = 1.0;
+        else if (ph === 'engraftment') targetScale = (idx % 3 === 0) ? 0.92 : 0.78;
+        else if (ph === 'pv') targetScale = 1.15;
+        else if (ph === 'aml') targetScale = (idx % 9 === 0) ? 0.75 : 0.01;
+        else if (ph === 'myelofibrosis') targetScale = (idx % 6 === 0) ? 0.7 : 0.01;
+        else targetScale = 0.01;
+      } else if (c.category === 'hsc_resident') {
+        if (ph === 'healthy' || ph === 'pv') targetScale = 1.0;
+        else if (ph === 'engraftment') targetScale = 1.12;
+        else if (ph === 'myelofibrosis') targetScale = 0.65;
+        else targetScale = 0.01;
+      } else if (c.category === 'aml_blast') targetScale = (ph === 'aml') ? 1.0 : 0.01;
+      else if (c.category === 'lsc') targetScale = (ph === 'aml' || ph === 'induction') ? 1.08 : 0.01;
+      else if (c.category === 'apoptotic_blast') targetScale = (ph === 'induction') ? 1.0 : 0.01;
+      else if (c.category === 'pv_extra') targetScale = (ph === 'pv') ? 1.0 : 0.01;
+      else if (c.category === 'pmf_mk') targetScale = (ph === 'myelofibrosis') ? 1.0 : 0.01;
+
+      const desired = c.baseScale.clone().multiplyScalar(targetScale);
+      c.group.scale.lerp(desired, 0.09);
+      c.group.visible = c.group.scale.x > 0.04;
+      if (c.group.visible && !state.paused) {
+        c.group.position.x = c.basePos.x + Math.sin(simTime * 1.1 + c.phaseOffset) * c.amp;
+        c.group.position.y = c.basePos.y + Math.cos(simTime * 0.9 + c.phaseOffset) * c.amp;
+      }
+    });
+
+    // 3) Herní smyčka (Progrese choroby mitózou, animace cílů, paprsky, exploze)
+    if (game.active) {
+      if (!game.over) {
+        game.elapsed += dt;
+        game.spawnTimer += dt;
+        if (game.chemoCooldown > 0) game.chemoCooldown = Math.max(0, game.chemoCooldown - dt);
+        updateGameHUD();
+        updateTCRScanner();
+
+        // Progrese choroby (dělení živé nádorové buňky)
+        if (game.spawnTimer >= game.spawnInterval) {
+          game.spawnTimer = 0;
+          const alive = game.enemies.filter(e => e.alive);
+          if (alive.length > 0) {
+            const parent = alive[Math.floor(Math.random() * alive.length)];
+            let childPos = parent.basePos.clone().add(new THREE.Vector3((Math.random()-0.5)*4.2*GAME_SCALE, (Math.random()-0.5)*3.4*GAME_SCALE, (Math.random()-0.5)*4.2*GAME_SCALE));
+            childPos.clamp(new THREE.Vector3(-10*GAME_SCALE, -7.5*GAME_SCALE, -9.5*GAME_SCALE), new THREE.Vector3(10*GAME_SCALE, 7.5*GAME_SCALE, 9.5*GAME_SCALE));
+            if (!isOutsideSinusoid(childPos.clone().divideScalar(GAME_SCALE), 3.6)) childPos.x -= 4.2 * GAME_SCALE;
+            spawnEnemyCell(childPos, true);
+            playSound('mitosis');
+            showGameToast('Mitóza! Choroba progreduje (+1 nemocná buňka)', 'warn');
+            updateGameHUD();
+            if (game.enemies.filter(e => e.alive).length >= game.maxDiseaseCells) {
+              endGame('overgrown');
+            }
+          }
+        }
+      }
+
+      // Animace herních nemocných buněk
+      game.enemies.forEach(e => {
+        if (!e.alive) return;
+        const pulse = e.targetScale * (1.0 + Math.sin(simTime * 3.6 + e.phaseOffset) * 0.07);
+        e.group.scale.lerp(new THREE.Vector3(pulse, pulse, pulse), 0.12);
+        e.group.position.x = e.basePos.x + Math.sin(simTime * 1.4 + e.phaseOffset) * 0.22;
+        e.group.position.y = e.basePos.y + Math.cos(simTime * 1.2 + e.phaseOffset) * 0.22;
+      });
+
+      // Paprsky Perforin / Granzym B
+      for (let i = game.beams.length - 1; i >= 0; i--) {
+        const b = game.beams[i];
+        b.life -= dt;
+        b.line.material.opacity = Math.max(0, b.life / 0.22);
+        if (b.life <= 0) { game.group.remove(b.line); game.beams.splice(i, 1); }
+      }
+
+      // Částicové exploze
+      for (let i = game.explosions.length - 1; i >= 0; i--) {
+        const ex = game.explosions[i];
+        ex.life -= dt;
+        ex.particles.forEach(p => {
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.material.opacity = Math.max(0, ex.life / 0.55);
+          p.mesh.scale.setScalar(Math.max(0.01, ex.life / 0.55));
+        });
+        if (ex.life <= 0) {
+          ex.particles.forEach(p => game.group.remove(p.mesh));
+          game.explosions.splice(i, 1);
+        }
+      }
+
+      // Chemoterapeutické vlny
+      for (let i = game.chemoWaves.length - 1; i >= 0; i--) {
+        const w = game.chemoWaves[i];
+        w.life -= dt;
+        const prog = 1 - Math.max(0, w.life / w.maxLife);
+        w.mesh.scale.setScalar(1 + prog * 22 * GAME_SCALE);
+        w.mesh.material.opacity = Math.max(0, (1 - prog) * 0.45);
+        if (w.life <= 0) { game.group.remove(w.mesh); game.chemoWaves.splice(i, 1); }
+      }
+    }
+
+    // 4) Krevní proud v sinusoidu
+    const speedMult = (ph === 'pv' || (game.active && game.disease === 'pv')) ? 0.42 : 1.0;
+    bloodFlowParticles.forEach(p => {
+      let show = false;
+      if (p.kind === 'rbc') show = (ph !== 'myelofibrosis') || (p.angle > 0);
+      else if (p.kind === 'plt') show = (ph === 'healthy' || ph === 'engraftment' || ph === 'pv');
+      else if (p.kind === 'pv_rbc') show = (ph === 'pv' || (game.active && game.disease === 'pv'));
+      else if (p.kind === 'dacryocyte') show = (ph === 'myelofibrosis' || (game.active && game.disease === 'myelofibrosis'));
+      else if (p.kind === 'aml_circ') show = (ph === 'aml');
+
+      p.mesh.visible = show;
+      if (!show) return;
+      if (!state.paused) {
+        p.t = (p.t + p.speed * speedMult * dt) % 1;
+        p.mesh.rotation.x += p.spin.x * dt; p.mesh.rotation.y += p.spin.y * dt;
+      }
+      const pt = sinusoidCurve.getPointAt(p.t), tan = sinusoidCurve.getTangentAt(p.t);
+      const side = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0,1,0)).normalize();
+      const orthoUp = new THREE.Vector3().crossVectors(side, tan).normalize();
+      p.mesh.position.copy(pt).addScaledVector(side, Math.cos(p.angle)*p.radialOffset).addScaledVector(orthoUp, Math.sin(p.angle)*p.radialOffset);
+    });
+
+    // 5) Homing HSC
+    if (ph === 'homing' || ph === 'engraftment') {
+      homingHSCs.forEach((h, i) => {
+        if (ph === 'homing') {
+          if (!state.paused) h.progress = (h.progress + dt * 0.14) % 1;
+          if (h.progress < 0.45) h.group.position.copy(sinusoidCurve.getPointAt(Math.max(0.01, (h.progress/0.45)*h.exitT)));
+          else { const m = (h.progress - 0.45)/0.55; h.group.position.lerpVectors(h.exitPoint, h.targetPos, m*m*(3-2*m)); }
+          h.group.scale.setScalar(1.08 + Math.sin(simTime * 5 + i) * 0.1);
+        } else {
+          h.group.position.lerp(h.targetPos, 0.08);
+          h.group.scale.setScalar(1.05 + Math.sin(simTime * 3 + i) * 0.08);
+        }
+      });
+    }
+
+    // 6) CXCL12
+    if (state.showCxcl12) {
+      const highSignal = (ph === 'conditioning' || ph === 'homing' || ph === 'induction');
+      const spread = highSignal ? 5.0 : 2.4;
+      cxcl12Particles.forEach(p => {
+        if (!state.paused) p.life = (p.life + p.speed * dt) % 1;
+        p.mesh.position.copy(p.origin).addScaledVector(p.dir, p.life * spread);
+        p.mesh.scale.setScalar(Math.max(0.01, Math.sin(p.life * Math.PI) * (highSignal ? 1.35 : 0.78)));
+      });
+    }
+
+    updateLabels();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    updateTouchUI();
+  });
+
+  setPhase('healthy');
+  selectCellType('hsc');
+  updateTouchUI();
+  animate();
+})();
+</script>
+</body>
+</html>
